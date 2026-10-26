@@ -27,8 +27,8 @@ repository.
 
 - SELinux is enforcing. The firewall is enabled (mDNS allowed). `sshd` is disabled.
 - `root` is locked.
-- The live user (`liveuser`) has no password and passwordless `sudo`, as in Fedora's own live images. It exists
-  only in the live session.
+- The live user (`liveuser`) has an empty password, as in Fedora's own live images: `sudo` asks for it, and Enter
+  is the answer. It exists only in the live session.
 - The live user's login keyring has no password either (it is kept in the session's memory, like the rest of the
   live home), so storing a secret never asks for one. An installed system keeps a normal, password-protected keyring.
 - The installed system has only the accounts you create in the installer.
@@ -218,4 +218,7 @@ off, `iso/test-vm.sh installed` boots the result, and the test account (`tester`
 - The open NVIDIA drivers' support for current GPUs is limited, and the proprietary driver is a manual step after
   installation.
 - Live wallpapers (animated) need a renderer that is not packaged.
-- The native shell's plugins come from upstream catalogues and have not been curated for Zynith.
+- The native shell's plugins come only from sources you add; Zynith ships no plugin sources and curates none.
+- The login screen uses SDDM's built-in theme (Fedora's Breeze theme for it is not in the image).
+- The live-session package (`zynith-live`, with Fedora's `livesys-scripts`) stays installed after an installation;
+  it does nothing outside a live session.
