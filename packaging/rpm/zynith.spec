@@ -230,6 +230,17 @@ python3 %{buildroot}%{_datadir}/zynith/configs/official/zynith-config.py validat
 # the default niri configuration parses (niri is not a build dependency; checked by the ISO build instead)
 
 
+# SDDM preselects the last session it remembers and, on a system that has none yet, the first in its list (niri):
+# give a fresh system Zynith as that remembered session. Runs when SDDM is installed or updated with this package
+# present, and when this package is installed with SDDM present; a remembered choice is never changed.
+%triggerin desktop -- sddm
+if [ -d /var/lib/sddm ] && [ ! -e /var/lib/sddm/state.conf ]; then
+    printf '[Last]\nSession=%s\n' "%{_datadir}/wayland-sessions/zynith.desktop" > /var/lib/sddm/state.conf
+    chmod 0600 /var/lib/sddm/state.conf
+    chown sddm:sddm /var/lib/sddm/state.conf 2>/dev/null || :
+fi
+
+
 %files shell
 %license LICENSE LICENSES/*
 %{_bindir}/zynith-shell
