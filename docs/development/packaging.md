@@ -57,7 +57,9 @@ Then choose **Zynith** in the display manager's session list. When the session s
 default configuration into your home directory. It never replaces a file you already have. Run
 `/usr/libexec/zynith/zynith-firstrun --list` first to see what it would copy. An existing
 `~/.config/niri/config.kdl` is kept as it is, so it must start Zynith itself (see
-[Building and running](building.md#starting-zynith-from-niri)).
+[Building and running](building.md#starting-zynith-from-niri)). The one exception is niri's own stock file, which niri
+writes the first time it runs: while it is still unchanged, it is moved to `config.kdl.niri-default` and Zynith's
+takes its place.
 
 ## Updates
 
