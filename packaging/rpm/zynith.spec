@@ -135,6 +135,9 @@ Requires:       xwayland-satellite
 Requires:       xdg-desktop-portal-gnome
 Requires:       xdg-desktop-portal-gtk
 Requires:       gnome-keyring
+# unlocks the login keyring with the login password (SDDM's PAM stack loads it when it is installed); without it the
+# shell's first secret asks the user to create a keyring
+Requires:       gnome-keyring-pam
 Requires:       pipewire
 Requires:       wireplumber
 Requires:       pipewire-pulseaudio
