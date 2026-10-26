@@ -187,7 +187,16 @@ iso/vmctl.py run build/release/vm/serial.sock 'systemctl --failed'
 ```
 
 The automated installation test runs Anaconda with the kickstart `iso/tests/install-vm.ks` inside the VM. That
-kickstart erases the VM's own blank virtual disk, and it is not part of the image.
+kickstart erases the VM's own blank virtual disk, and it is not part of the image. Copy it into the VM (for example
+to `/tmp/install-vm.ks`), then run there:
+
+```sh
+sudo dbus-run-session -- anaconda --cmdline --kickstart=/tmp/install-vm.ks
+```
+
+`liveinst --kickstart=…` does not work for this: in live-install mode Anaconda ignores a kickstart file and starts the
+interactive installer. The kickstart's `liveimg` line installs the same live image instead. When the VM has powered
+off, `iso/test-vm.sh installed` boots the result, and the test account (`tester`) can log in on the serial console.
 
 ## Validation status
 
