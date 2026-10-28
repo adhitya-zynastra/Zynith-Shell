@@ -37,7 +37,8 @@ deps() {
         dnf -y -q builddep packaging/rpm/zynith.spec
         "${dnf[@]}" dbus-daemon ;;
     ui) "${dnf[@]}" git-core cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg \
-        qt6-rpm-macros diffutils "pkgconfig(libpipewire-0.3)" "pkgconfig(tomlplusplus)" ;;
+        qt6-rpm-macros diffutils "pkgconfig(libpipewire-0.3)" "pkgconfig(tomlplusplus)" python3 python3-gobject \
+        python3-pillow dbus-daemon ;;
     *) echo "unknown stage $1" >&2; exit 2 ;;
     esac
 }
@@ -148,13 +149,17 @@ ui() {
         case "$t" in
         # needs a running niri (a nested test desktop); see docs/development/testing.md
         */tst_display_session.qml) echo "skip: $t (needs niri)"; continue ;;
-        # runs through its wrapper, which prepares the config fixtures
-        */tst_bar_store.qml) continue ;;
+        # run through their wrappers: the config fixtures; a stand-in account service on a private bus
+        */tst_bar_store.qml | */tst_account.qml) continue ;;
         esac
         (cd ui && QT_QPA_PLATFORM=offscreen "$runner" -import "../$b/qml" -import tools/tests/stubs \
             -input "${t#ui/}" -silent) || bad "$t"
     done
     ZYNITH_NATIVE_BUILD="$ROOT/$b" bash ui/tools/tests/run-store-tests.sh -silent || bad "tst_bar_store.qml"
+    ZYNITH_NATIVE_BUILD="$ROOT/$b" bash ui/tools/tests/run-account-tests.sh >/dev/null || bad "tst_account.qml"
+
+    say "Settings search catalog"
+    python3 ui/tools/gen-settings-catalog.py --check || bad "ui/Modules/Settings/SettingsCatalog.js is out of date"
     return 0
 }
 
