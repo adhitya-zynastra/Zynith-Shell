@@ -212,6 +212,7 @@ ln -s ../share/zynith/configs/official/zynith-config.py %{buildroot}%{_bindir}/z
 install -Dm0755 packaging/session/zynith-session %{buildroot}%{_bindir}/zynith-session
 install -Dm0755 packaging/session/zynith-firstrun %{buildroot}%{_libexecdir}/zynith/zynith-firstrun
 install -Dm0644 packaging/session/zynith.desktop %{buildroot}%{_datadir}/wayland-sessions/zynith.desktop
+install -Dm0644 packaging/session/niri-portals.conf %{buildroot}%{_sysconfdir}/xdg/xdg-desktop-portal/niri-portals.conf
 install -d %{buildroot}%{_datadir}/zynith/defaults
 cp -a packaging/defaults/home %{buildroot}%{_datadir}/zynith/defaults/
 echo "Zynith %{version}-%{release} (%{commit})" > %{buildroot}%{_datadir}/zynith/release
@@ -266,6 +267,7 @@ fi
 %dir %{_libexecdir}/zynith
 %{_libexecdir}/zynith/zynith-firstrun
 %{_datadir}/wayland-sessions/zynith.desktop
+%config(noreplace) %{_sysconfdir}/xdg/xdg-desktop-portal/niri-portals.conf
 %{_datadir}/zynith/defaults
 %{_datadir}/zynith/release
 
