@@ -3,13 +3,27 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Zynith.Native
+import "SettingsCatalog.js" as Catalog
 
-// Every native setting, searchable: read once when Settings opens (one settings-schema call per section over
-// the native socket), so the sidebar's search finds a setting by its name, what it does or its group, and
-// takes you to the page that shows it.
+// Every setting, searchable: Zynith's own (SettingsCatalog.js, generated from the pages) at once, and the native
+// shell's read once when Settings opens (one settings-schema call per section over the native socket). Search
+// finds a setting by its name, what it does or its card, and takes you to the page that shows it.
 Singleton {
     id: root
 
+    // Zynith's own: on its page as a row with that title (the window scrolls to it and marks it)
+    readonly property var zynith: Catalog.entries.map(e => ({
+                title: e.title,
+                anchor: e.anchor ?? e.title,
+                subtitle: e.detail,
+                group: e.section,
+                section: "",
+                sectionLabel: "",
+                advanced: false,
+                native: false,
+                route: Routes.find(e.route)
+            }))
+    // the native shell's: on its page, shown alone until the filter is cleared
     property var entries: []
     property bool ready: false
     property bool loading: false
@@ -42,6 +56,7 @@ Singleton {
                                 section: s.id,
                                 sectionLabel: s.label,
                                 advanced: e.advanced === true,
+                                native: true,
                                 route: Routes.routeFor(s.id, group)
                             });
                         }
@@ -63,7 +78,7 @@ Singleton {
         if (q.length < 2)
             return [];
         const words = q.split(/\s+/);
-        const hits = entries.filter(e => {
+        const hits = zynith.concat(entries).filter(e => {
             const hay = (e.title + " " + e.subtitle + " " + e.group + " " + e.sectionLabel).toLowerCase();
             return words.every(w => hay.includes(w));
         });

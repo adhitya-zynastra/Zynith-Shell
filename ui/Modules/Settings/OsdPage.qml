@@ -36,7 +36,7 @@ Column {
         { key: "keyboard-backlight", label: "Keyboard backlight" }
     ]
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "On-screen display"
         caption: "The brief card for volume, brightness and the rest"

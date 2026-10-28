@@ -6,7 +6,7 @@ import qs.Services
 Column {
     spacing: Metrics.s5
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Media"
         caption: Media.present ? "Playing: " + Media.title + (Media.artist ? " · " + Media.artist : "") : "Nothing playing"

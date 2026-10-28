@@ -6,6 +6,10 @@ import qs.Services
 // Zynith itself: the mark (assembled as the page opens), the name and its line, the version, the project's own
 // places, and what it is built on and licensed under.
 Column {
+    id: root
+
+    signal navigate(string id)
+
     spacing: Metrics.s5
 
     // ── the mark and the name ──
@@ -48,35 +52,21 @@ Column {
         }
     }
 
-    // how Zynith shows you: kept in zynith.toml [profile], apart from your account and its sign-in
-    Card {
+    // you: your account, as the login screen shows it (changed on the Accounts page)
+    Rectangle {
         width: parent.width
-        caption: "You"
-        Row {
-            width: parent.width
-            spacing: Metrics.s5
-            Avatar {
-                anchors.verticalCenter: parent.verticalCenter
-                size: 64
-            }
-            SchemaForm {
-                width: parent.width - 64 - Metrics.s5
-                schema: [
-                    { key: "name", label: "Name Zynith shows", kind: "text", default: "", hint: "Empty: your account's (" + (About.realName || About.user) + ")" },
-                    { key: "avatar", label: "Picture", kind: "image", default: "", hint: "Empty: your account's picture" }
-                ]
-                valueOf: key => Config.profile[key] ?? ""
-                isSet: key => (Config.profile[key] ?? "") !== ""
-                onChanged: (key, value) => Config.setProfile(key, value)
-                onCleared: key => Config.setProfile(key, "")
-            }
-        }
-        Label {
-            width: parent.width
-            role: "caption"
-            tone: "faint"
-            wrapMode: Text.WordWrap
-            text: "Kept in ~/.config/zynith/zynith.toml under [profile]. It changes only what Zynith shows — not your account, its password or how you sign in."
+        height: you.height + Metrics.s3 * 2
+        radius: Metrics.radiusPlate
+        color: Theme.plate
+        NavRow {
+            id: you
+            x: Metrics.s3
+            y: Metrics.s3
+            width: parent.width - Metrics.s3 * 2
+            icon: "user"
+            title: About.accountName || About.user
+            summary: "Your name and picture — change them on the Accounts page"
+            onActivated: root.navigate("accounts")
         }
     }
 

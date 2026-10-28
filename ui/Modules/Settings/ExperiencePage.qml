@@ -10,7 +10,7 @@ Column {
 
     spacing: Metrics.s5
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Performance"
         caption: "What the shell spends on this machine — never how it looks"

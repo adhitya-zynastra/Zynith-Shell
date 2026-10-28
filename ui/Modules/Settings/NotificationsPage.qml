@@ -6,7 +6,7 @@ import qs.Services
 Column {
     spacing: Metrics.s5
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Notifications"
         caption: Notifications.serving ? "Zynith handles notifications" : "The native shell handles notifications"

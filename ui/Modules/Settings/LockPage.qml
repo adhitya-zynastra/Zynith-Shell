@@ -8,7 +8,7 @@ import qs.Services
 Column {
     spacing: Metrics.s5
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Lock screen"
         caption: "Locking and unlocking stay with the native shell's secure path"

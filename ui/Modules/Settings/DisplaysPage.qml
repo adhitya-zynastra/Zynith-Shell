@@ -40,7 +40,7 @@ Column {
         }
     }
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Displays"
         caption: "Which way each screen faces. niri arranges the outputs; the shell follows them."

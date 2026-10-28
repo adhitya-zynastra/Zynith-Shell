@@ -13,7 +13,7 @@ Column {
     // a setting to show alone (search), cleared from the chip
     property string focusTitle: ""
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: root.route.title
         caption: "From the native shell · " + section.count + " settings"

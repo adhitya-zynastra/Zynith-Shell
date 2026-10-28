@@ -22,7 +22,7 @@ Singleton {
     // The account's own name and picture: AccountsService, the record the login screen reads (Settings → Accounts
     // changes it there). Without the service, the name comes from /etc/passwd and the picture from its usual file.
     readonly property string accountName: Account.available && Account.realName !== "" ? Account.realName : realName
-    readonly property string accountAvatar: Account.available ? Account.iconUrl : "file:///var/lib/AccountsService/icons/" + user
+    readonly property string accountAvatar: Account.available ? Account.iconUrl : Account.state === "unavailable" ? "file:///var/lib/AccountsService/icons/" + user : ""
     // a picture Zynith alone showed (zynith.toml [profile] avatar, from before pictures went to the account): kept
     // until it is made the account's or cleared on the Accounts page, so nothing changes under anyone's feet
     readonly property string legacyAvatar: Config.profile.avatar ?? ""

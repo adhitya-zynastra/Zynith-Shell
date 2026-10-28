@@ -6,7 +6,7 @@ import qs.Services
 Column {
     spacing: Metrics.s5
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Launcher"
         caption: "Prefixes pick a mode; the native shell's calculator, and every plugin's search, answer here too"

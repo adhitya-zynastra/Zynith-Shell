@@ -28,7 +28,7 @@ Column {
         }
     ]
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Window behaviour"
         caption: "Applied through generated niri configuration"

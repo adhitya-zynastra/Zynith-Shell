@@ -36,7 +36,7 @@ Column {
     }
     Component.onCompleted: refresh()
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Plugins"
         caption: plugins.filter(p => p.enabled).length + " enabled of " + plugins.length

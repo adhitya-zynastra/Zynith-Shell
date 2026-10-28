@@ -20,7 +20,7 @@ Column {
     readonly property var ownShown: ownOpacity.filter(b => b.enabled !== false)
     readonly property int ownHidden: ownOpacity.length - ownShown.length
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Appearance"
         caption: "How Zynith feels — choose the material that shapes your desktop"

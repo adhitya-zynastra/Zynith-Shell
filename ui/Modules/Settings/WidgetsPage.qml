@@ -21,7 +21,7 @@ Column {
         Config.setWidgets(placed.filter((w, j) => j !== i));
     }
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Desktop widgets"
         caption: "Placed, moved and set up on the desktop itself"

@@ -116,7 +116,7 @@ Column {
         backup.running = true;
     }
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Control Panel"
         caption: "Quick interaction; configuration lives here in Settings"

@@ -184,7 +184,7 @@ Column {
         });
     }
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Shell settings"
         caption: "Everything the native shell keeps, written as its own Settings would"

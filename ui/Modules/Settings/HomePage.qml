@@ -1,308 +1,172 @@
 import QtQuick
-import QtQuick.Effects
 import qs.Common
 import qs.Components
 import qs.Services
 
-// Settings opens on the scene: the wallpaper as a band with the person and the hour composed on it, the
-// machine as one line of readouts, then every category as typeset rows under indexed heads — each saying
-// where it stands now. No grid of equal cards.
+// Settings opens here: a glance at what changes most (each a way straight to it), then every category with where
+// it stands now. The window's header above greets you by name; the search in the toolbar reaches everything.
 Column {
     id: root
 
-    signal navigate(string id)
+    required property var shell
 
     spacing: Metrics.s6
 
-    Component.onCompleted: System.retain()
-    Component.onDestruction: System.release()
-
-    readonly property string greeting: {
-        const h = Time.now.getHours();
-        return h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    }
-    readonly property string firstName: About.displayName.split(/[\s.]+/).filter(p => p.length > 1)[0] ?? ""
-
-    // ── the scene ───────────────────────────────────────────────────────────
-    Item {
-        id: hero
-        width: parent.width
-        height: 200
-
-        WallpaperImage {
-            id: scene
-            anchors.fill: parent
-            decodeWidth: width * 2
-            visible: false
-        }
-        Rectangle {
-            id: heroMask
-            anchors.fill: parent
-            radius: Metrics.radiusSurface
-            visible: false
-            layer.enabled: true
-        }
-        Rectangle {
-            anchors.fill: parent
-            radius: Metrics.radiusSurface
-            color: Theme.surfaceHigh
-            visible: !scene.ready
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: scene
-            maskEnabled: true
-            maskSource: heroMask
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1
-            opacity: scene.ready ? 1 : 0
-            Behavior on opacity {
-                Anim {
-                    role: "effects"
-                }
-            }
-        }
-        // the ink side of the scene: shade so the type reads on any image
-        Rectangle {
-            anchors.fill: parent
-            radius: Metrics.radiusSurface
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop {
-                    position: 0
-                    color: Theme.alpha(Theme.base, 0.88)
-                }
-                GradientStop {
-                    position: 0.55
-                    color: Theme.alpha(Theme.base, 0.62)
-                }
-                GradientStop {
-                    position: 1
-                    color: Theme.alpha(Theme.base, 0.28)
-                }
-            }
-        }
-        Row {
-            anchors.left: parent.left
-            anchors.leftMargin: Metrics.s6
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Metrics.s6
-            spacing: Metrics.s5
-            Avatar {
-                anchors.bottom: parent.bottom
-                size: 56
-            }
-            Column {
-                anchors.bottom: parent.bottom
-                spacing: 2
-                Label {
-                    role: "data"
-                    tone: "muted"
-                    text: Qt.formatDate(Time.now, "dddd  ·  dd MMMM")
-                }
-                Label {
-                    role: "display2"
-                    text: root.greeting + (root.firstName !== "" ? ", " + root.firstName : "")
-                }
-                Label {
-                    role: "caption"
-                    tone: "muted"
-                    text: About.user + "  ·  " + (About.host || About.os)
-                }
-            }
-        }
-        Label {
-            anchors.right: parent.right
-            anchors.rightMargin: Metrics.s6
-            anchors.top: parent.top
-            anchors.topMargin: Metrics.s5
-            role: "display"
-            numeric: true
-            text: Qt.formatTime(Time.now, "HH:mm")
-            style: Text.Raised
-            styleColor: Theme.alpha(Theme.base, 0.35)
-        }
-    }
-
-    // ── the machine, as readouts ────────────────────────────────────────────
-    Row {
-        width: parent.width
-        spacing: Metrics.s7
-        Readout {
-            caption: "CPU"
-            value: Math.round(System.cpu * 100)
-            unit: "%"
-            size: "title"
-        }
-        Readout {
-            caption: "Memory"
-            value: (System.memUsed * System.memTotalGiB).toFixed(1)
-            unit: "/ " + System.memTotalGiB.toFixed(0) + " GB"
-            size: "title"
-        }
-        Readout {
-            visible: Power.present
-            caption: "Battery" + (Power.charging ? " · charging" : "")
-            value: Math.round(Power.level * 100)
-            unit: "%"
-            size: "title"
-        }
-        Readout {
-            caption: "Surfaces"
-            value: Material.style.charAt(0).toUpperCase() + Material.style.slice(1)
-            unit: Material.style === "solid" ? "" : Material.levelOf(Material.style === "blur" ? Material.blurStrength : Material.glassStrength)
-            size: "title"
-        }
-    }
-
-    // ── every category, as typeset rows ─────────────────────────────────────
-    // where each one stands now, in a phrase
-    function summary(id: string): string {
-        switch (id) {
-        case "appearance":
-            return "Tint " + Math.round((Config.appearance.tint ?? 0.35) * 100) + "%  ·  " + ((Config.appearance.accent ?? "wallpaper") === "wallpaper" ? "accent from the wallpaper" : "own accent");
-        case "animation":
-            return (Config.animation.style ?? "fluid") + "  ·  speed " + (Config.animation.speed ?? 1) + "×";
-        case "wallpaper":
-            return (Wallpapers.mode === "live" ? "Live" : "Still") + "  ·  " + (Config.wallpaper.layout ?? "carousel");
-        case "experience":
-            return (ExperiencePolicy.efficiency === "save" ? "Always saving" : "Following power") + "  ·  now " + ExperiencePolicy.levelLabels[ExperiencePolicy.level].toLowerCase();
-        case "bars":
-            return Config.bars.length + (Config.bars.length === 1 ? " bar" : " bars");
-        case "widgets":
-            return Config.widgets.length + " on the desktop";
-        case "control":
-            return ControlSections.flat(ControlSections.arrangement(Config.controlPanel ?? {})).length + " sections";
-        case "launcher":
-            return (Config.launcher?.layout ?? "list") + "  ·  " + (Config.launcher?.density ?? "comfortable");
-        case "notifications":
-            return (Config.notifications.location ?? "top-right").replace("-", " ") + (Config.notifications.dnd ? "  ·  do not disturb" : "");
-        case "network":
-            return Network.wifiEnabled ? (Network.name || "Not connected") : "Off";
-        case "bluetooth":
-            return Bluetooth.available ? Bluetooth.summary : "Unavailable";
-        case "osd":
-            return (Config.osd.position ?? "bottom") + "  ·  " + (Config.osd.durationMs ?? 1400) + " ms";
-        case "shell":
-            return "Every native setting";
-        default:
-            return "";
-        }
-    }
-    readonly property var groups: {
-        const out = [];
-        for (const r of Routes.routes.filter(r => r.id !== "home")) {
-            const name = r.group || "General";
-            let g = out.find(x => x.name === name);
-            if (!g) {
-                g = { name: name, routes: [] };
-                out.push(g);
-            }
-            g.routes.push(r);
-        }
-        return out;
-    }
-
+    // ── at a glance ─────────────────────────────────────────────────────────
     Grid {
+        id: glance
         width: parent.width
-        columns: 2
-        columnSpacing: Metrics.s7
-        rowSpacing: Metrics.s6
-        readonly property real col: (width - columnSpacing) / 2
-
+        // four across when they fit, else two: never three and an orphan
+        columns: width >= 4 * 150 + 3 * Metrics.s3 ? 4 : 2
+        columnSpacing: Metrics.s3
+        rowSpacing: Metrics.s3
+        readonly property real cell: (width - columnSpacing * (columns - 1)) / columns
         Repeater {
-            model: root.groups
-            delegate: Column {
-                id: group
+            model: [
+                { id: "network", icon: Network.glyph, caption: Network.wired ? "Network" : "Wi‑Fi", value: Summaries.of("network") },
+                { id: "audio", icon: Audio.glyph, caption: "Sound", value: Audio.ready ? (Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%") : "—" },
+                { id: Power.present ? "native:power" : "experience", icon: Power.present ? Power.glyph : "gauge", caption: Power.present ? "Battery" : "Performance", value: Power.present ? Math.round(Power.level * 100) + "%" + (Power.charging ? " · charging" : "") : Summaries.of("experience") },
+                { id: "appearance", icon: "sparkles", caption: "Surfaces", value: Summaries.cap(Material.style) }
+            ]
+            delegate: Item {
+                id: tile
+                required property var modelData
+                width: glance.cell
+                height: 76
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.caption + ": " + modelData.value
+                Keys.onReturnPressed: root.shell.go(modelData.id)
+                Keys.onSpacePressed: root.shell.go(modelData.id)
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Metrics.radiusPlate
+                    color: tileArea.containsMouse ? Theme.mix(Theme.plate, Theme.hover, 0.5) : Theme.plate
+                    border.width: tile.activeFocus ? 2 : 0
+                    border.color: Theme.accent
+                }
+                Icon {
+                    x: Metrics.s4
+                    y: Metrics.s4
+                    name: tile.modelData.icon
+                    size: 16
+                    tone: "accent"
+                }
+                Label {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Metrics.s4 + 24
+                    anchors.right: parent.right
+                    anchors.rightMargin: Metrics.s3
+                    y: Metrics.s4
+                    role: "data"
+                    tone: "faint"
+                    elide: Text.ElideRight
+                    text: tile.modelData.caption.toUpperCase()
+                }
+                Label {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Metrics.s4
+                    anchors.right: parent.right
+                    anchors.rightMargin: Metrics.s4
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Metrics.s4
+                    role: "title"
+                    elide: Text.ElideRight
+                    text: tile.modelData.value
+                }
+                MouseArea {
+                    id: tileArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.shell.go(tile.modelData.id)
+                }
+            }
+        }
+    }
+
+    // ── every category ──────────────────────────────────────────────────────
+    SectionHead {
+        width: parent.width
+        index: "//"
+        title: "Categories"
+    }
+    Grid {
+        id: cats
+        width: parent.width
+        columns: Metrics.pageColumns(width, 3)
+        columnSpacing: Metrics.s3
+        rowSpacing: Metrics.s3
+        readonly property real cell: (width - columnSpacing * (columns - 1)) / columns
+        Repeater {
+            model: Routes.categories.filter(c => c.id !== "home")
+            delegate: Item {
+                id: card
                 required property var modelData
                 required property int index
-                width: parent.col
-                spacing: Metrics.s1
+                width: cats.cell
+                height: 112
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.title
+                Accessible.description: modelData.blurb
+                Keys.onReturnPressed: root.shell.go(modelData.id)
+                Keys.onSpacePressed: root.shell.go(modelData.id)
 
-                SectionHead {
-                    width: parent.width
-                    index: String(group.index + 1).padStart(2, "0")
-                    title: group.modelData.name
-                }
-                Item {
-                    width: 1
-                    height: Metrics.s2
-                }
-                Repeater {
-                    model: group.modelData.routes
-                    delegate: Item {
-                        id: entry
-                        required property var modelData
-                        width: group.width
-                        height: 44
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Metrics.radiusPlate
-                            color: area.containsMouse ? Theme.plate : "transparent"
-                            Behavior on color {
-                                ColorAnim {}
-                            }
-                        }
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 2
-                            height: area.containsMouse ? parent.height * 0.42 : 0
-                            radius: 1
-                            color: Theme.accent
-                            Behavior on height {
-                                Anim {
-                                    role: "spatialFast"
-                                }
-                            }
-                        }
-                        Icon {
-                            id: glyph
-                            anchors.left: parent.left
-                            anchors.leftMargin: Metrics.s3
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: entry.modelData.icon
-                            size: 16
-                            tone: area.containsMouse ? "accent" : "muted"
-                        }
-                        Column {
-                            anchors.left: glyph.right
-                            anchors.leftMargin: Metrics.s4
-                            anchors.right: arrow.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 1
-                            Label {
-                                width: parent.width
-                                role: "body"
-                                text: entry.modelData.title
-                            }
-                            Label {
-                                visible: text !== ""
-                                width: parent.width
-                                role: "caption"
-                                tone: "faint"
-                                text: root.summary(entry.modelData.id)
-                            }
-                        }
-                        Icon {
-                            id: arrow
-                            anchors.right: parent.right
-                            anchors.rightMargin: Metrics.s3
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "chevron-right"
-                            size: 13
-                            tone: "faint"
-                            opacity: area.containsMouse ? 1 : 0.4
-                        }
-                        MouseArea {
-                            id: area
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.navigate(entry.modelData.id)
-                        }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Metrics.radiusPlate
+                    color: cardArea.containsMouse ? Theme.mix(Theme.plate, Theme.hover, 0.5) : Theme.plate
+                    border.width: card.activeFocus ? 2 : 0
+                    border.color: Theme.accent
+                    Behavior on color {
+                        ColorAnim {}
                     }
+                }
+                // the category's index, set in the data voice
+                Label {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Metrics.s4
+                    y: Metrics.s4
+                    role: "data"
+                    tone: "faint"
+                    text: String(card.index + 1).padStart(2, "0")
+                }
+                Icon {
+                    x: Metrics.s4
+                    y: Metrics.s4
+                    name: card.modelData.icon
+                    size: 20
+                    tone: cardArea.containsMouse || card.activeFocus ? "accent" : "muted"
+                }
+                Column {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Metrics.s4
+                    anchors.right: parent.right
+                    anchors.rightMargin: Metrics.s4
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Metrics.s4
+                    spacing: 2
+                    Label {
+                        width: parent.width
+                        role: "title"
+                        elide: Text.ElideRight
+                        text: card.modelData.title
+                    }
+                    Label {
+                        width: parent.width
+                        role: "label"
+                        tone: "faint"
+                        elide: Text.ElideRight
+                        text: Summaries.category(card.modelData)
+                    }
+                }
+                MouseArea {
+                    id: cardArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.shell.go(card.modelData.id)
                 }
             }
         }

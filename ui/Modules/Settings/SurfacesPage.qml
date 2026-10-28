@@ -22,7 +22,7 @@ Column {
         { id: "session", label: "Session menu" }
     ]
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Zynith UI"
         caption: "Surfaces drawn by Zynith; the native shell keeps every service behind them"

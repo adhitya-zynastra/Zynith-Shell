@@ -23,7 +23,7 @@ Column {
         CoreClient.call("settings-set " + JSON.stringify({ path: ["shell", "animation", "enabled"], value: !on }));
     }
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Animations"
         caption: "How fast things move, everywhere at once"

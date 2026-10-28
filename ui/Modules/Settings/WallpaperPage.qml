@@ -7,7 +7,7 @@ import qs.Services
 Column {
     spacing: Metrics.s5
 
-    PanelHeader {
+    PageIntro {
         width: parent.width
         title: "Wallpaper"
         caption: "One wallpaper state drives the desktop, the overview, the lock screen and the colours"
