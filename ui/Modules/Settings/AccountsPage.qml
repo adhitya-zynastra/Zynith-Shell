@@ -226,8 +226,9 @@ Column {
 
         Item {
             width: parent.width
-            height: Math.max(pictureCol.implicitHeight, nameCol.implicitHeight)
+            // side by side, or (narrow) the name under the picture
             readonly property bool stacked: width < 560
+            height: stacked ? pictureCol.implicitHeight + Metrics.s5 + nameCol.implicitHeight : Math.max(pictureCol.implicitHeight, nameCol.implicitHeight)
 
             Column {
                 id: pictureCol
