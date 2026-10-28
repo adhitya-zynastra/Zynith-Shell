@@ -21,7 +21,7 @@ Singleton {
         case "appearance":
             return cap(Material.style) + (Config.appearance.accent && Config.appearance.accent !== "wallpaper" ? " · custom accent" : " · colours from the wallpaper");
         case "wallpaper":
-            return Wallpapers.mode === "live" ? "Live wallpaper" : (Wallpapers.current.split("/").pop() || "Not set");
+            return Wallpapers.mode === "live" ? "Live wallpaper" : (Wallpapers.current.split("/").pop() || "Still image");
         case "animation":
             return ExperiencePolicy.reducedMotion ? "Reduced motion" : cap(Motion.style) + " · " + Motion.speed.toFixed(1) + "×";
         case "notifications":

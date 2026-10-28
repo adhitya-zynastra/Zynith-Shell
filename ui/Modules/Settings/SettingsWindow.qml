@@ -34,6 +34,9 @@ FloatingWindow {
     readonly property var pageSpec: page !== "" ? Routes.find(page) : null
     readonly property bool advanced: Config.settingsAdvanced
     readonly property bool canGoBack: history.length > 0 || category !== "home"
+    // every change of place moves the page in (the loader alone would miss pages that share a component)
+    onCategoryChanged: transition.restart()
+    onPageChanged: transition.restart()
 
     function here(): var {
         return { category: category, page: page };
@@ -336,7 +339,7 @@ FloatingWindow {
                     if (win.category !== "home") {
                         s.push({ id: win.category, title: win.cat.title });
                         if (win.page !== "" && win.cat.pages.length > 1)
-                            s.push({ id: win.page, title: win.pageSpec.title });
+                            s.push({ id: win.page, title: win.pageSpec?.title ?? "" });
                     }
                     // narrow: only the last two steps
                     return toolbar.narrow ? s.slice(-2) : s;
@@ -414,7 +417,8 @@ FloatingWindow {
         Flickable {
             id: pageFlick
             anchors.fill: parent
-            anchors.topMargin: 0
+            // search results take the page's place rather than lying over it
+            visible: !win.searching
             contentHeight: body.height + Metrics.s7 * 2
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -483,8 +487,7 @@ FloatingWindow {
                 Loader {
                     id: pageLoader
                     width: parent.width
-                    sourceComponent: win.page === "" ? categoryPage : win.pageSpec.section ? nativePage : routePage
-                    onLoaded: transition.restart()
+                    sourceComponent: win.page === "" || !win.pageSpec ? categoryPage : win.pageSpec.section ? nativePage : routePage
                 }
             }
 
@@ -650,6 +653,7 @@ FloatingWindow {
         visible: win.railMode === "drawer" && x > -width
         shell: win
         mode: "full"
+        floating: true
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: Math.min(implicitWidth + 24, win.width - 56)

@@ -12,11 +12,13 @@ Rectangle {
 
     required property var shell
     property string mode: "full"
+    // over the page (the narrow window's drawer): opaque, so nothing under it reads through
+    property bool floating: false
     readonly property bool full: mode === "full"
     signal navigated
 
     implicitWidth: full ? 256 : 68
-    color: Theme.alpha(Theme.surfaceLow, shell.sheetAlpha)
+    color: floating ? Theme.mix(Theme.surfaceLow, Theme.surface, 0.4) : Theme.alpha(Theme.surfaceLow, shell.sheetAlpha)
 
     function step(item: Item, forward: bool): void {
         const next = item.nextItemInFocusChain(forward);

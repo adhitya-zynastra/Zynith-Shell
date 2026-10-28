@@ -25,7 +25,7 @@ Rectangle {
             chosen(all[Math.min(selected, all.length - 1)]);
     }
 
-    color: Theme.alpha(Theme.surface, 0.985)
+    color: "transparent"
 
     Flickable {
         id: flick

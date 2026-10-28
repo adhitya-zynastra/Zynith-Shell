@@ -52,7 +52,15 @@ Column {
         }
     }
 
+    // a new action starts clean: the other one's old error is no longer news
+    function clearStale(): void {
+        if (nameStatus === "error")
+            nameStatus = "idle";
+        if (pictureStatus === "error")
+            pictureStatus = "idle";
+    }
     function saveName(): void {
+        clearStale();
         const problem = Account.setRealName(nameField.text);
         if (problem !== "") {
             nameStatus = "error";
@@ -63,6 +71,7 @@ Column {
         nameMessage = "Saving to your account… your system may ask for your password.";
     }
     function choose(path: string): void {
+        clearStale();
         const p = path.startsWith("file://") ? decodeURIComponent(path.slice(7)) : path;
         const problem = Account.checkImage(p);
         if (problem !== "") {
@@ -75,6 +84,7 @@ Column {
         pictureStatus = "idle";
     }
     function usePicture(path: string): void {
+        clearStale();
         const problem = Account.setPicture(path);
         if (problem !== "") {
             pictureStatus = "error";
@@ -86,6 +96,7 @@ Column {
     }
     function removePicture(): void {
         removeArmed = false;
+        clearStale();
         const problem = Account.removePicture();
         if (problem !== "") {
             pictureStatus = "error";
