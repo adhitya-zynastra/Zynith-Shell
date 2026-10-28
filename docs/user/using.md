@@ -52,3 +52,10 @@ Volume, brightness and media keys work as labelled, with an on-screen display.
 
 `Mod+T` opens Settings. Changes apply immediately and are written to the files in `~/.config/zynith/`
 ([Configuring Zynith](configuring.md)).
+
+- The rail lists ten categories; the open one shows its pages. Back (`Alt+Left`, `Escape`) and the breadcrumbs
+  above every page take you back up.
+- Search (`Ctrl+F` or `/`) finds pages and single settings; Enter opens the setting where it is, marked.
+- **Accounts** changes your account's full name and picture — the ones the login screen shows. Your system may ask
+  for your password. A nickname Zynith alone uses is set there too, separately.
+- More technical pages appear with **Advanced settings** on (at the foot of the rail); search finds them anyway.

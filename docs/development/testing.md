@@ -33,6 +33,9 @@ for t in tools/tests/tst_*.qml; do
       -import tools/tests/stubs -input $t
 done
 bash tools/tests/run-store-tests.sh     # the config store (tst_bar_store) with its fixtures
+bash tools/tests/run-account-tests.sh   # the account client against a stand-in AccountsService on a private bus
+                                        # (never run tst_account.qml directly: it refuses, by design)
+python3 tools/gen-settings-catalog.py --check   # the Settings search catalog is current
 
 # native shell
 meson test -C build/shell --num-processes 2

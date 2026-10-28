@@ -15,7 +15,7 @@ read is reported and left as it is. Nothing is replaced behind your back.
 | `wallpaper.toml` | how wallpapers are shown and changed |
 | `widgets.toml` | desktop widgets |
 | `window.toml` | window layout behaviour (written to niri's configuration after it is validated) |
-| `zynith.toml` | which surfaces the Zynith UI draws, and your profile |
+| `zynith.toml` | which surfaces the Zynith UI draws, and the nickname Zynith greets you by (your full name and picture are your account's, changed in Settings → Accounts) |
 
 The compositor's own settings (outputs, input, key bindings) are in `~/.config/niri/`. The native shell keeps its
 configuration in `~/.config/zynith-shell/`.
