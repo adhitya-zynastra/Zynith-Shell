@@ -1,0 +1,4 @@
+# Zynith's session agents. The polkit agent asks for your password when the system needs it (changing your account,
+# a printer, an administrator's rule): without one, such requests fail instead of asking.
+[shell]
+polkit_agent = true
