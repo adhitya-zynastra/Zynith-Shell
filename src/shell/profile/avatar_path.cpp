@@ -178,8 +178,11 @@ namespace shell {
         };
       }
       accountsPath = prepared->string();
+      // the account is the picture's home (the login screen reads it there): when the service refuses it, that is
+      // the answer, not a Zynith-only copy reported as done
       if (!accounts->setIconFile(accountsPath)) {
-        kLog.warn("AccountsService SetIconFile failed for '{}', falling back to config override", accountsPath);
+        kLog.warn("AccountsService SetIconFile failed for '{}'", accountsPath);
+        return {.error = AvatarApplyError::AccountsFailed};
       }
     }
 

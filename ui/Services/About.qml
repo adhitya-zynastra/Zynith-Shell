@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Common
+import Zynith.Native
 
 // Static facts for Settings → Home/About, read once when first used: who, which system, which software.
 Singleton {
@@ -18,11 +19,17 @@ Singleton {
     property string niriVersion: ""
     property string quickshellVersion: ""
     readonly property string zynithVersion: Quickshell.env("ZYNITH_VERSION") || "development"
-    // the system account picture (AccountsService), the same one the login screen shows
-    // the picture and name Zynith shows: its own (Settings → About → You) before the account's
-    readonly property string accountAvatar: "file:///var/lib/AccountsService/icons/" + user
-    readonly property string avatar: (Config.profile.avatar ?? "") !== "" ? (Config.profile.avatar.startsWith("file:") ? Config.profile.avatar : "file://" + Config.profile.avatar) : accountAvatar
-    readonly property string displayName: (Config.profile.name ?? "") !== "" ? Config.profile.name : (realName || user)
+    // The account's own name and picture: AccountsService, the record the login screen reads (Settings → Accounts
+    // changes it there). Without the service, the name comes from /etc/passwd and the picture from its usual file.
+    readonly property string accountName: Account.available && Account.realName !== "" ? Account.realName : realName
+    readonly property string accountAvatar: Account.available ? Account.iconUrl : "file:///var/lib/AccountsService/icons/" + user
+    // a picture Zynith alone showed (zynith.toml [profile] avatar, from before pictures went to the account): kept
+    // until it is made the account's or cleared on the Accounts page, so nothing changes under anyone's feet
+    readonly property string legacyAvatar: Config.profile.avatar ?? ""
+    readonly property string avatar: legacyAvatar !== "" ? (legacyAvatar.startsWith("file:") ? legacyAvatar : "file://" + legacyAvatar) : accountAvatar
+    // the name Zynith greets you by: a nickname of Zynith's own (zynith.toml [profile] name) before the account's
+    readonly property string nickname: Config.profile.name ?? ""
+    readonly property string displayName: nickname !== "" ? nickname : (accountName || user)
 
     FileView {
         path: "/etc/passwd"
