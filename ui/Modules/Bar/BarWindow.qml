@@ -126,7 +126,8 @@ PanelWindow {
     // a hidden bar stays out while the panel it opened is out (its join needs it), not for every panel on the screen:
     // opening Sound from the left bar brought out every autohide bar, and with them a scrolling title and a seconds
     // clock — the latter ticking every clock in the UI (measured: ~3% of a core while a panel rested open)
-    readonly property bool panelHere: (PanelRouter.openPanels[screen?.name ?? ""]?.barId ?? "") === (spec.id ?? "")
+    // (open, or still on screen while it closes: the bar leaves once the panel has gone back into it)
+    readonly property bool panelHere: (PanelRouter.openPanels[screen?.name ?? ""]?.barId ?? "") === (spec.id ?? "") || (PanelRouter.surfaces[screen?.name ?? ""]?.barId ?? "") === (spec.id ?? "")
     // the pointer on the bar, or on the edge strip that summons it; leaving lets it go after hide_delay_ms
     property bool held: false
     readonly property bool hovered: hover.hovered
@@ -294,10 +295,9 @@ PanelWindow {
     }
 
     // the compositor blurs behind the bar only while it is there: a hidden bar must leave no frosted patch
-    // The material from the first frame (Components/BackdropBox): while the bar slides in or away its backdrop follows
-    // the sheet as drawn — the slide is a transform, which a region does not follow on its own — in step with it, so
-    // it never runs ahead as a frosted patch. It goes as the bar starts to hide (a blur cannot fade out). A change of
-    // length (a new title, a tray icon) moves only the bar's end; at rest the box is the sheet itself.
+    // The material from the first frame to the last (Components/BackdropBox): while the bar slides in or away its
+    // backdrop follows the sheet as drawn — the slide is a transform, which a region does not follow on its own —
+    // committed with each frame (BlurSurface), until the sheet has slid past the screen edge.
     readonly property real slideX: edge === "left" ? -pill.away : edge === "right" ? pill.away : 0
     readonly property real slideY: edge === "top" ? -pill.away : edge === "bottom" ? pill.away : 0
     BackdropBox {
@@ -310,7 +310,7 @@ PanelWindow {
         // blur = false: this bar never asks for it (the profile can still turn every blur off)
         item: win.spec.blur !== false ? barBackdrop : null
         gate: pill
-        active: !win.wantsHidden && pill.presence > 0.001
+        active: pill.presence > 0.001
         // the sheet's corners exactly as drawn: a blur region with one radius stood out past the corners that were
         // rounder than it, a square frosted patch most visible while a workspace slid behind the bar
         corners: pill.drawnCorners
@@ -398,17 +398,55 @@ PanelWindow {
             bar: [Math.round(windowScreenX() + pill.x), Math.round(windowScreenY() + pill.y), Math.round(pill.width), Math.round(pill.height)],
             strip: hides ? [Math.round(windowScreenX() + strip.x), Math.round(windowScreenY() + strip.y), Math.round(strip.width), Math.round(strip.height)] : null
         })
-    onAnchorOriginChanged: PanelRouter.noteBar(spec.id ?? "", screen?.name ?? "", anchorOrigin)
+    onAnchorOriginChanged: PanelRouter.noteBar(spec.id ?? "", screen?.name ?? "", anchorOrigin, openerPoint())
+    // At rest where it shows: fully revealed and not resizing. A panel joining this bar waits for it (PanelRouter
+    // settledBars), and is laid against the bar's geometry then, not the geometry it had when the pointer arrived.
+    readonly property bool settled: pill.presence >= 0.999 && !pillWidthGlide.running && !pillHeightGlide.running
+    onSettledChanged: {
+        // the geometry it has come to rest with first (and where the widget that opened the panel now is), so a
+        // panel waiting for this is laid against it when it starts
+        if (settled)
+            PanelRouter.noteBar(spec.id ?? "", screen?.name ?? "", anchorOrigin, openerPoint());
+        PanelRouter.noteSettled((spec.id ?? "") + "@" + (screen?.name ?? ""), settled);
+    }
+    // frame pacing while it slides in or out (Diagnostics; costs nothing at rest)
+    property var frameDeltas: []
+    property string pacingName: ""
+    FrameAnimation {
+        running: pill.presence > 0.001 && pill.presence < 0.999
+        onTriggered: win.frameDeltas.push(frameTime * 1000)
+        onRunningChanged: {
+            if (running)
+                win.pacingName = win.wantsHidden ? "bar-hide" : "bar-reveal";
+            else if (win.frameDeltas.length > 1) {
+                Diagnostics.record(win.pacingName, win.frameDeltas.slice(1));
+                win.frameDeltas = [];
+            }
+        }
+    }
+    // the widget that opened this bar's panel, while that panel is open
+    property Item opener: null
+    function openerPoint(): var {
+        if (!opener || !panelHere || (openEntry?.barId ?? "") !== (spec.id ?? ""))
+            return null;
+        const p = opener.mapToItem(pill, opener.width / 2, opener.height / 2);
+        return { x: windowScreenX() + pill.x + p.x, y: windowScreenY() + pill.y + p.y };
+    }
     Component.onDestruction: {
         delete PanelRouter.barItems[(spec.id ?? "") + "@" + (screen?.name ?? "")];
+        PanelRouter.noteSettled((spec.id ?? "") + "@" + (screen?.name ?? ""), true);
         PanelRouter.forgetBar(spec.id ?? "", screen?.name ?? "");
         PanelRouter.hold(screen?.name ?? "", "bar:" + (spec.id ?? ""), false);
     }
     // for diagnostics: the bar's own pixels, nothing behind them
-    Component.onCompleted: PanelRouter.barItems[(spec.id ?? "") + "@" + (screen?.name ?? "")] = scene
+    Component.onCompleted: {
+        PanelRouter.barItems[(spec.id ?? "") + "@" + (screen?.name ?? "")] = scene;
+        PanelRouter.noteSettled((spec.id ?? "") + "@" + (screen?.name ?? ""), settled);
+    }
 
     // options: { open: open rather than toggle, history: where back goes }
     function openPanel(id: string, item: Item, context: string, options: var): void {
+        opener = item;
         const p = item.mapToItem(pill, item.width / 2, item.height / 2);
         const origin = {
             x: windowScreenX() + pill.x + p.x,
@@ -536,7 +574,8 @@ PanelWindow {
             }
             readonly property real presence: arrived * win.shown
             readonly property real away: (1 - presence) * (win.thickness + win.margin + 4)
-            opacity: presence
+            // it slides fully past the screen edge in its own material, as the native bar did: no fade (its blur
+            // cannot fade with it, and dropped as the fade began it left a grey sheet over a bright window)
             visible: presence > 0.001
             transform: Translate {
                 x: win.edge === "left" ? -pill.away : win.edge === "right" ? pill.away : 0
@@ -545,6 +584,7 @@ PanelWindow {
             Behavior on width {
                 enabled: !win.vertical && win.anchorAt !== "fill"
                 NumberAnimation {
+                    id: pillWidthGlide
                     duration: Motion.morph
                     easing.type: Motion.enterEasing
                 }
@@ -552,6 +592,7 @@ PanelWindow {
             Behavior on height {
                 enabled: win.vertical && win.anchorAt !== "fill"
                 NumberAnimation {
+                    id: pillHeightGlide
                     duration: Motion.morph
                     easing.type: Motion.enterEasing
                 }

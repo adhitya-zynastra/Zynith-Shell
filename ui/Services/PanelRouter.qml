@@ -29,7 +29,30 @@ Singleton {
     readonly property var controlPages: ["control", "home", "quick", "audio", "power", "monitor", "calendar", "weather", "screen-time", "network", "bluetooth", "notifications", "media", "system"]
     property var bars: ({})
     property var barItems: ({})
-    function noteBar(id: string, screenName: string, origin: var): void {
+    // whether each bar (bar@screen) is at rest where it shows: fully revealed and not resizing. A panel that joins a
+    // bar starts to grow out of it only then (the native shell's onAttachedBarRevealSettled): grown from a bar still
+    // sliding in or still growing, it was laid against geometry the bar had not reached, floated detached and snapped on.
+    property var settledBars: ({})
+    function noteSettled(key: string, settled: bool): void {
+        if (settledBars[key] === settled)
+            return;
+        settledBars = Object.assign({}, settledBars, { [key]: settled });
+    }
+    // the panel surface on each output while it is on screen, opening or closing: { barId } (PanelLayer writes). The
+    // bar it joins stays out until it has gone back in, instead of leaving as the close starts.
+    property var surfaces: ({})
+    function setSurface(screenName: string, value: var): void {
+        const cur = surfaces[screenName] ?? null;
+        if ((cur?.barId ?? null) === (value?.barId ?? null))
+            return;
+        const next = Object.assign({}, surfaces);
+        if (value)
+            next[screenName] = value;
+        else
+            delete next[screenName];
+        surfaces = next;
+    }
+    function noteBar(id: string, screenName: string, origin: var, opener: var): void {
         if (id === "")
             return;
         bars[id + "@" + screenName] = origin;
@@ -38,21 +61,24 @@ Singleton {
         const was = zones[key];
         if (!was || was.edge !== z.edge || was.size !== z.size || was.screen !== z.screen)
             zones = Object.assign({}, zones, { [key]: z });
-        follow(id, screenName, origin);
+        follow(id, screenName, origin, opener);
     }
     // A panel open from a bar follows that bar: resized, moved along its edge or to another edge while the panel
     // is open, the panel keeps the opener's place along it and meets its new edge (it used to stay where it
     // opened — overlapping a thickened bar, or left behind, still drawn as joined, by a bar that moved).
-    function follow(id: string, screenName: string, origin: var): void {
+    // `opener`: where the widget that opened the panel is now, in screen coordinates, when the bar still has it (a
+    // bar that grows while it is revealed moves its widgets: the panel goes with its widget, not with the distance
+    // it had from the bar's start, which slid a centred bar's panel sideways as the bar finished growing)
+    function follow(id: string, screenName: string, origin: var, opener: var): void {
         const cur = openPanels[screenName];
         if (!cur || cur.barId !== id || cur.place !== "" || !cur.barSpan || !origin.barSpan)
             return;
         const was = cur.edge === "top" || cur.edge === "bottom";
         const now = origin.edge === "top" || origin.edge === "bottom";
-        // the opener's distance from the start of the bar, kept; on another axis, the bar's middle
+        // else the opener's distance from the start of the bar, kept; on another axis, the bar's middle
         const along = was === now ? (was ? cur.originX : cur.originY) - cur.barSpan[0] : (origin.barSpan[1] - origin.barSpan[0]) / 2;
-        const x = now ? origin.barSpan[0] + along : origin.x;
-        const y = now ? origin.y : origin.barSpan[0] + along;
+        const x = opener && now ? opener.x : now ? origin.barSpan[0] + along : origin.x;
+        const y = opener && !now ? opener.y : now ? origin.y : origin.barSpan[0] + along;
         if (x === cur.originX && y === cur.originY && origin.edge === cur.edge && origin.extent === cur.extent && origin.reach === cur.reach && origin.barSpan[0] === cur.barSpan[0] && origin.barSpan[1] === cur.barSpan[1] && origin.fillOpacity === cur.fillOpacity)
             return;
         set(screenName, Object.assign({}, cur, {
@@ -81,7 +107,7 @@ Singleton {
         const cur = joins[key];
         if (!value && cur === undefined)
             return;
-        if (value && cur && cur.start === value.start && cur.end === value.end && Math.abs(cur.progress - value.progress) < 0.01)
+        if (value && cur && cur.start === value.start && cur.end === value.end && Math.abs(cur.progress - value.progress) < 0.01 && Math.abs((cur.startRoom ?? 0) - (value.startRoom ?? 0)) < 0.25 && Math.abs((cur.endRoom ?? 0) - (value.endRoom ?? 0)) < 0.25)
             return;
         const next = Object.assign({}, joins);
         if (value)

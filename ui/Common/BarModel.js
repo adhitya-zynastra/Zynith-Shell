@@ -942,7 +942,17 @@ function cornerRadii(bar, size, radiusScale, join, touch) {
         if (sh.shape !== "round")
             c[i] = 0;
     });
-    if (join && join.progress > 0 && (join.start || join.end)) {
+    if (join && (typeof join.startRoom === "number" || typeof join.endRoom === "number")) {
+        // a panel joined to the bar: each inner corner no rounder than the joint leaves room for (Common/Joint.js)
+        var inn = innerCornerIndices(bar.edge);
+        var hz = bar.edge === "top" || bar.edge === "bottom";
+        var sc = hz ? (inn.indexOf(0) >= 0 ? 0 : 3) : (inn.indexOf(0) >= 0 ? 0 : 1);
+        var ec = inn[0] === sc ? inn[1] : inn[0];
+        if (typeof join.startRoom === "number")
+            c[sc] = Math.min(c[sc], Math.max(0, join.startRoom));
+        if (typeof join.endRoom === "number")
+            c[ec] = Math.min(c[ec], Math.max(0, join.endRoom));
+    } else if (join && join.progress > 0 && (join.start || join.end)) {
         var inner = innerCornerIndices(bar.edge);
         var horizontal = bar.edge === "top" || bar.edge === "bottom";
         var startCorner = horizontal ? (inner.indexOf(0) >= 0 ? 0 : 3) : (inner.indexOf(0) >= 0 ? 0 : 1);

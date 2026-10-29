@@ -23,12 +23,24 @@ Scope {
     // window mapped first and resized after kept the old size at the compositor (the wallpaper browser after the
     // session menu stayed 432 px wide). That used to be avoided by throwing the warm window away whenever another panel
     // opened — a whole new window and page, ~40 ms more before the first frame.
+    // It is also not mapped while the bar it joins is still sliding in: mapping a window and building its page holds
+    // the GUI thread (~100 ms in the test VM), and the bar's slide froze for that long on every hover-open. The panel
+    // waits for that bar anyway (PanelSurface.barReady), so the cost now falls while nothing on screen is moving.
     property bool mapped: false
+    readonly property string barKey: shown && (shown.barId ?? "") !== "" ? shown.barId + "@" + screenName : ""
+    readonly property bool barReady: barKey === "" || PanelRouter.settledBars[barKey] !== false
+    function mapWhenReady(): void {
+        if (shown !== null && !mapped && barReady)
+            Qt.callLater(() => root.mapped = root.shown !== null && root.barReady);
+    }
+    onBarReadyChanged: mapWhenReady()
     onShownChanged: {
+        // the bar a panel joins stays out while the panel is on screen, its close included (PanelRouter.surfaces)
+        PanelRouter.setSurface(screenName, shown && (shown.barId ?? "") !== "" ? { barId: shown.barId } : null);
         if (shown === null)
             mapped = false;
-        else if (!mapped)
-            Qt.callLater(() => root.mapped = root.shown !== null);
+        else
+            mapWhenReady();
     }
     onEntryChanged: {
         if (FrameProbe.armed)

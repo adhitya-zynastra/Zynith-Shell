@@ -6,6 +6,7 @@ import qs.Common
 import qs.Components
 import qs.Services
 import "../../Common/Emerge.js" as Emerge
+import "../../Common/Joint.js" as Joint
 
 // A focused panel: placed beside the widget that opened it, grows out of the bar edge, leaves faster
 // than it arrived. The content is chosen by panel id.
@@ -32,7 +33,8 @@ PanelWindow {
     // never wider than the room it has (the work area when placed, else the screen)
     readonly property int panelWidth: bare ? sw : Math.min(content.preferredWidth > 0 ? content.preferredWidth : Config.panels.width, place !== "" ? work.w - 2 * placeMargin : sw - 2 * screenMargin)
     // never taller than the screen leaves room for: past that, the content scrolls inside the card
-    readonly property real maxCardHeight: place !== "" ? work.h - 2 * placeMargin : edge === "top" || edge === "bottom" ? sh - 2 * (extent + gap) : sh - 2 * screenMargin
+    // (from the bar's depth as it is, not `extent`, which waits on `attached`: that closed a dependency cycle)
+    readonly property real maxCardHeight: place !== "" ? work.h - 2 * placeMargin : edge === "top" || edge === "bottom" ? sh - 2 * (Math.max(held?.reach ?? 0, held?.extent ?? 42) + Metrics.s3) : sh - 2 * screenMargin
     // whole pixels: a panel joined to a bottom (or right) bar meets it at its far edge, where a fractional height
     // left a half-covered row — a light line along the joint
     readonly property real cardHeight: bare ? sh : Math.round(Math.min(content.implicitHeight, maxCardHeight))
@@ -173,30 +175,39 @@ PanelWindow {
     readonly property bool sideEdge: edge === "top" || edge === "bottom" || edge === "left" || edge === "right"
     readonly property bool horizontalEdge: edge === "top" || edge === "bottom"
     // along the edge, in screen coordinates: where the card runs (its target, not the animated one)
-    readonly property real cardStart: horizontalEdge ? cardX : cardY
-    readonly property real cardEnd: horizontalEdge ? cardX + panelWidth : cardY + cardHeight
+    // Worked out on its own, not read from cardX/cardY: those also place the card across the bar, by `extent`, which
+    // waits on `attached`, which reads this. When a kept window moved from one bar's edge to another's (a left-bar
+    // panel, then the media panel at the top), `edge` and `horizontalEdge` changed one after the other, the cycle
+    // closed for that evaluation, and QML kept the value worked out with the panel floating: the panel stood 5 px
+    // off its bar, a strip of wallpaper along the joint (the cardX / cardY binding loops in the log).
+    readonly property real cardStart: Math.round(horizontalEdge ? clamp(ox - panelWidth / 2, alongLo, sw - panelWidth - alongHiGap) : clamp(oy - cardHeight / 2, alongLo, sh - cardHeight - alongHiGap))
+    readonly property real cardEnd: cardStart + (horizontalEdge ? panelWidth : cardHeight)
     readonly property bool attached: !bare && place === "" && sideEdge && (pcfg.attach ?? true) && (held?.fillOpacity ?? -1) >= 0 && barSpan !== null && Math.min(barSpan[1], cardEnd) - Math.max(barSpan[0], cardStart) >= 2 * joinRadius
-    // each end of the joint: drawer (the bar runs past the panel) · t (the panel runs past the bar) · flush
-    readonly property string startJoin: !attached ? "" : barSpan[0] <= cardStart - joinRadius / 2 ? "drawer" : cardStart <= barSpan[0] - joinRadius / 2 ? "t" : "flush"
-    readonly property string endJoin: !attached ? "" : barSpan[1] >= cardEnd + joinRadius / 2 ? "drawer" : cardEnd >= barSpan[1] + joinRadius / 2 ? "t" : "flush"
-    // how far the panel has grown out of the bar, and the fillets' radius: they arrive as the growth lands
-    readonly property real grow: 1
-    // the fillets arrive over the second half of the growth, once the bar-side edge has cleared the bar
-    readonly property real bulgeFrom: 0.5
-    readonly property real bulge: attached ? joinRadius * Math.max(0, Math.min(1, (revealed - bulgeFrom) / (1 - bulgeFrom))) : 0
+    // The joint as drawn in this frame (Common/Joint.js): at each end, drawer (the bar runs past the panel) · t (the
+    // panel runs past the bar) · flush, with the fillet's radius and the panel's own corner there — worked out from
+    // the shape on screen, not the card it is growing into, so the seam is whole from the capsule's first frame to
+    // the card at rest (the fillets used to wait for the second half of the entrance and the seam closed only as the
+    // panel landed). Nothing in it is timed: it is the geometry.
+    readonly property var drawn: shape ? shape : ({ x: ax, y: ay, w: aw, h: ah })
+    readonly property var joint: !attached ? null : Joint.joint(horizontalEdge ? drawn.x : drawn.y, horizontalEdge ? drawn.x + drawn.w : drawn.y + drawn.h, horizontalEdge ? drawn.h : drawn.w, barSpan[0], barSpan[1], joinRadius, Metrics.radiusSurface, Math.max(0, held?.reach ?? joinRadius))
+    readonly property string startJoin: joint ? joint.start.kind : ""
+    readonly property string endJoin: joint ? joint.end.kind : ""
+    // on screen (an entrance under way, or shown): a panel waiting for its first frame draws no joint
+    readonly property bool joined: attached && (entering || revealed > 0)
     readonly property string joinKey: (held?.barId ?? "") + "@" + (screen?.name ?? "")
-    onBulgeChanged: publishJoin()
-    onAttachedChanged: publishJoin()
+    onJointChanged: publishJoin()
+    onJoinedChanged: publishJoin()
     onJoinKeyChanged: PanelRouter.setJoin(lastJoinKey, null)
     property string lastJoinKey: ""
     function publishJoin(): void {
         if (lastJoinKey !== "" && lastJoinKey !== joinKey)
             PanelRouter.setJoin(lastJoinKey, null);
         lastJoinKey = joinKey;
-        if (!attached || bulge <= 0 || (startJoin !== "t" && endJoin !== "t"))
+        // the bar rounds its inner corners only as far as the joint leaves room (square under a t fillet)
+        if (!joined)
             PanelRouter.setJoin(joinKey, null);
         else
-            PanelRouter.setJoin(joinKey, { start: startJoin === "t", end: endJoin === "t", progress: bulge / joinRadius });
+            PanelRouter.setJoin(joinKey, { startRoom: joint.start.barRoom, endRoom: joint.end.barRoom, progress: 1 });
     }
     Component.onDestruction: {
         PanelRouter.setJoin(lastJoinKey, null);
@@ -330,10 +341,12 @@ PanelWindow {
         corners: card.drawnCorners
         // from the first frame of an entrance (the glass forms as the card fades in); a card that fades out lets it go
         // as it starts to close (a blur cannot fade), while one that runs back into its icon keeps it to the end
-        active: win.bare || !win.closing || win.emerges
-        // an attached panel's fillets, each its square less the quarter circle that cuts it (at rest: they grow
-        // with the join while it moves)
-        extra: win.attached && !win.moving ? fillets.blurShapes : []
+        // and not before the entrance starts (a panel waiting for its first frame or for its bar draws a 1% card: its
+        // backdrop would be a frosted capsule under the bar)
+        active: (win.bare || !win.closing || win.emerges) && (win.entering || win.revealed > 0)
+        // an attached panel's fillets, each its square less the quarter circle that cuts it — in motion too: the region
+        // is committed with the frame it was built with (BlurSurface), so it follows them as they grow
+        extra: fillets.blurShapes
     }
 
     // dims the desktop behind a bare panel; never blurs it, so an applied wallpaper shows through. The
@@ -419,6 +432,18 @@ PanelWindow {
             event.accepted = content.goTab(event.key - Qt.Key_1);
     }
 
+    // A panel that joins a bar grows out of it once the bar is at rest where it shows (revealed, not resizing), as the
+    // native shell's attached panels waited for onAttachedBarRevealSettled. Started while an autohide bar was still
+    // sliding in and growing, it was laid against geometry the bar had not reached: it emerged detached, floated with
+    // a shadow and a gap, then snapped on and slid sideways when the bar's final span arrived.
+    readonly property string barKey: (held?.barId ?? "") !== "" ? held.barId + "@" + (screen?.name ?? "") : ""
+    readonly property bool barReady: bare || place !== "" || barKey === "" || PanelRouter.settledBars[barKey] !== false
+    property bool awaitingBar: false
+    onBarReadyChanged: if (barReady && awaitingBar) {
+        awaitingBar = false;
+        begin();
+    }
+
     // the entrance plays once per showing, whether the window is new or warm
     property bool entering: false
     // counts appearances, so content can start fresh each time (warm or not)
@@ -476,6 +501,11 @@ PanelWindow {
             firstFrame.restart();
             return;
         }
+        // the bar it joins is still on its way: the entrance starts when it lands (onBarReadyChanged)
+        if (!barReady) {
+            awaitingBar = true;
+            return;
+        }
         entering = true;
         showings++;
         leave.stop();
@@ -491,6 +521,7 @@ PanelWindow {
             settleSize.restart();
         } else {
             entering = false;
+            awaitingBar = false;
             // shown again (a warm window), it waits for its own first frame once more: the entrance starts when the
             // window is on screen, not while it is still being mapped
             presented = false;
@@ -516,6 +547,7 @@ PanelWindow {
     }
     onClosingChanged: {
         if (closing) {
+            awaitingBar = false;
             PanelRouter.hold(screen?.name ?? "", "panel", false);
             enter.stop();
             // at once, in its own material: the backdrop follows it back into the icon
@@ -552,11 +584,13 @@ PanelWindow {
             radius: win.shape ? win.shape.radius : Metrics.radiusSurface
             // the bar-side corners: square where the bar continues past them, rounded where the panel runs past
             // the bar (a fillet then joins the bar's side instead)
+            readonly property real startCorner: win.joint ? Math.min(radius, win.joint.start.corner) : radius
+            readonly property real endCorner: win.joint ? Math.min(radius, win.joint.end.corner) : radius
             corners: !win.attached ? null : ({
-                    top: [win.startJoin === "t" ? radius : 0, win.endJoin === "t" ? radius : 0, radius, radius],
-                    bottom: [radius, radius, win.endJoin === "t" ? radius : 0, win.startJoin === "t" ? radius : 0],
-                    left: [win.startJoin === "t" ? radius : 0, radius, radius, win.endJoin === "t" ? radius : 0],
-                    right: [radius, win.startJoin === "t" ? radius : 0, win.endJoin === "t" ? radius : 0, radius]
+                    top: [startCorner, endCorner, radius, radius],
+                    bottom: [radius, radius, endCorner, startCorner],
+                    left: [startCorner, radius, radius, endCorner],
+                    right: [radius, startCorner, endCorner, radius]
                 })[win.edge]
             raised: !win.bare && !win.attached
             // attached, the bar's own fill, so the seam disappears
@@ -671,49 +705,49 @@ PanelWindow {
         Item {
             id: fillets
             anchors.fill: parent
-            visible: win.attached && win.bulge > 0.5
+            visible: win.joined
             // in window coordinates: the joint line and the card's ends along it, the bar's ends along it
-            readonly property real r: win.bulge
             readonly property real cx: card.x
             readonly property real cy: card.y
             readonly property real cw: card.width
             readonly property real ch: card.height
             readonly property real b0: win.attached ? win.barSpan[0] - (win.horizontalEdge ? win.winX : win.winY) : 0
             readonly property real b1: win.attached ? win.barSpan[1] - (win.horizontalEdge ? win.winX : win.winY) : 0
-            // each: { x, y, solid } — the r×r square and the corner of it that is filled
+            // each: { x, y, r, solid } — the r×r square and the corner of it that is filled
             readonly property var shapes: {
-                if (!win.attached)
+                if (!win.joined)
                     return [];
-                const r = fillets.r, out = [];
-                const add = (mode, a, b) => {
-                    if (mode === "drawer")
-                        out.push(a);
-                    else if (mode === "t")
-                        out.push(b);
+                const out = [];
+                const add = (end, a, b) => {
+                    if (end.r <= 0)
+                        return;
+                    const f = end.kind === "drawer" ? a(end.r) : end.kind === "t" ? b(end.r) : null;
+                    if (f)
+                        out.push(Object.assign(f, { r: end.r }));
                 };
-                const e = win.edge;
+                const s = win.joint.start, n = win.joint.end, e = win.edge;
                 if (e === "top") {
-                    add(win.startJoin, { x: cx - r, y: cy, solid: "tr" }, { x: b0 - r, y: cy - r, solid: "br" });
-                    add(win.endJoin, { x: cx + cw, y: cy, solid: "tl" }, { x: b1, y: cy - r, solid: "bl" });
+                    add(s, r => ({ x: cx - r, y: cy, solid: "tr" }), r => ({ x: b0 - r, y: cy - r, solid: "br" }));
+                    add(n, r => ({ x: cx + cw, y: cy, solid: "tl" }), r => ({ x: b1, y: cy - r, solid: "bl" }));
                 } else if (e === "bottom") {
                     const j = cy + ch;
-                    add(win.startJoin, { x: cx - r, y: j - r, solid: "br" }, { x: b0 - r, y: j, solid: "tr" });
-                    add(win.endJoin, { x: cx + cw, y: j - r, solid: "bl" }, { x: b1, y: j, solid: "tl" });
+                    add(s, r => ({ x: cx - r, y: j - r, solid: "br" }), r => ({ x: b0 - r, y: j, solid: "tr" }));
+                    add(n, r => ({ x: cx + cw, y: j - r, solid: "bl" }), r => ({ x: b1, y: j, solid: "tl" }));
                 } else if (e === "left") {
-                    add(win.startJoin, { x: cx, y: cy - r, solid: "bl" }, { x: cx - r, y: b0 - r, solid: "br" });
-                    add(win.endJoin, { x: cx, y: cy + ch, solid: "tl" }, { x: cx - r, y: b1, solid: "tr" });
+                    add(s, r => ({ x: cx, y: cy - r, solid: "bl" }), r => ({ x: cx - r, y: b0 - r, solid: "br" }));
+                    add(n, r => ({ x: cx, y: cy + ch, solid: "tl" }), r => ({ x: cx - r, y: b1, solid: "tr" }));
                 } else {
                     const j = cx + cw;
-                    add(win.startJoin, { x: j - r, y: cy - r, solid: "br" }, { x: j, y: b0 - r, solid: "bl" });
-                    add(win.endJoin, { x: j - r, y: cy + ch, solid: "tr" }, { x: j, y: b1, solid: "tl" });
+                    add(s, r => ({ x: j - r, y: cy - r, solid: "br" }), r => ({ x: j, y: b0 - r, solid: "bl" }));
+                    add(n, r => ({ x: j - r, y: cy + ch, solid: "tr" }), r => ({ x: j, y: b1, solid: "tl" }));
                 }
                 return out;
             }
             // for the compositor's blur: each square, less the circle centred on its open corner
             readonly property var blurShapes: shapes.map(f => {
-                const ox = f.solid === "tr" || f.solid === "br" ? f.x : f.x + r;
-                const oy = f.solid === "bl" || f.solid === "br" ? f.y : f.y + r;
-                return { x: f.x, y: f.y, w: r, h: r, cutX: ox - r, cutY: oy - r, cut: 2 * r };
+                const ox = f.solid === "tr" || f.solid === "br" ? f.x : f.x + f.r;
+                const oy = f.solid === "bl" || f.solid === "br" ? f.y : f.y + f.r;
+                return { x: f.x, y: f.y, w: f.r, h: f.r, cutX: ox - f.r, cutY: oy - f.r, cut: 2 * f.r };
             })
             // counted, not keyed on the array: `shapes` is a new array every frame the card moves, and a Repeater
             // given a new array rebuilds every delegate — measured as a quarter of the GUI thread during an entrance,
@@ -722,10 +756,10 @@ PanelWindow {
                 model: fillets.shapes.length
                 delegate: ConcaveCorner {
                     required property int index
-                    readonly property var f: fillets.shapes[index] ?? { x: 0, y: 0, solid: "tl" }
+                    readonly property var f: fillets.shapes[index] ?? { x: 0, y: 0, r: 0, solid: "tl" }
                     x: f.x
                     y: f.y
-                    r: fillets.r
+                    r: f.r ?? 0
                     solid: f.solid
                     fill: card.fill
                     opacity: card.opacity
