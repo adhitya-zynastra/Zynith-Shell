@@ -2,8 +2,8 @@ import QtQuick
 import QtTest
 import "../../Components"
 
-// Components/BackdropBox: where a surface's compositor backdrop goes. At rest the surface's rectangle; in motion the
-// overlap of this frame's and the last one's, so it lies inside what is drawn whichever frame the compositor pairs it with.
+// Components/BackdropBox: where a surface's compositor backdrop goes — the surface's rectangle in every frame, at rest
+// and in motion (the region is committed with its frame by Zynith.Native's BlurSurface, so it needs no margin).
 //   QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qmltestrunner -input tools/tests/tst_backdrop_box.qml
 Item {
     id: root
@@ -31,30 +31,22 @@ Item {
             box.rect = root.r(10, 20, 300, 200);
             compare([box.x, box.y, box.width, box.height], [10, 20, 300, 200]);
         }
-        function test_growing_it_stays_inside_both_frames() {
+        function test_growing_it_is_this_frames_rectangle() {
             box.rect = root.r(40, 300, 30, 40);
             box.moving = true;
-            let last = box.rect;
             for (let i = 1; i <= 20; i++) {
                 wait(17);
-                const now = root.r(40, 300 - i * 12, 30 + i * 18, 40 + i * 12);
-                box.rect = now;
-                verify(root.inside(box, now), "inside this frame " + i);
-                verify(root.inside(box, last) || box.width === 0, "inside the last frame " + i);
-                last = now;
+                box.rect = root.r(40, 300 - i * 12, 30 + i * 18, 40 + i * 12);
+                compare([box.x, box.y, box.width, box.height], [40, 300 - i * 12, 30 + i * 18, 40 + i * 12], "frame " + i);
             }
         }
-        function test_shrinking_it_stays_inside_both_frames() {
+        function test_shrinking_it_is_this_frames_rectangle() {
             box.rect = root.r(40, 60, 380, 300);
             box.moving = true;
-            let last = box.rect;
             for (let i = 1; i <= 15; i++) {
                 wait(17);
-                const now = root.r(40, 60 + i * 10, 380 - i * 20, 300 - i * 16);
-                box.rect = now;
-                verify(root.inside(box, now), "inside this frame " + i);
-                verify(root.inside(box, last), "inside the last frame " + i);
-                last = now;
+                box.rect = root.r(40, 60 + i * 10, 380 - i * 20, 300 - i * 16);
+                compare([box.x, box.y, box.width, box.height], [40, 60 + i * 10, 380 - i * 20, 300 - i * 16], "frame " + i);
             }
         }
         function test_coming_to_rest_it_is_the_rectangle_again() {

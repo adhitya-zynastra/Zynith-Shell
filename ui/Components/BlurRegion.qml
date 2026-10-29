@@ -1,13 +1,23 @@
 import QtQuick
-import Quickshell
-import Quickshell.Wayland
+import Zynith.Native
 import qs.Services
+import "../Common/RegionStrips.js" as Strips
 
 // Asks the compositor to blur behind `item` (ext-background-effect) when the policy allows blur.
 // niri applies its global blur settings to the region; nothing is blurred inside the shell.
+//
+// The region is built here, from whole-pixel strips that lie inside the shape as drawn (Common/RegionStrips.js),
+// not from Quickshell's rounded Region: that one rounds an item's position toward zero and its size up, and cuts
+// its corners with Qt's ellipse pixels, so it reached up to a pixel past the card's edges and corners. With niri's
+// xray Glass, whatever the region covers shows the blurred wallpaper, so that pixel showed as a dark or pale
+// staircase beside every rounded corner, plainest over a bright window (the media panel over a browser).
+// It reaches the compositor through Zynith.Native's BlurSurface, in the same commit as the frame it was built with
+// (Quickshell's BackgroundEffect sent it from the GUI thread, a frame ahead of or behind the picture while a surface
+// moved: wallpaper past a growing card's edge, or a band of card with nothing blurred under it).
 QtObject {
     id: root
 
+    // the window it blurs behind (kept for the callers; the window is found from `item`)
     required property var window
     property Item item
     property real radius: 0
@@ -25,87 +35,36 @@ QtObject {
     property Item gate: item
     readonly property bool shown: active && (items.length > 0 || (item !== null && gate !== null && gate.visible && (!followOpacity || gate.opacity >= shownAt)))
 
-    // more shapes in the window's coordinates: [{ x, y, w, h, cutX, cutY, cut }] — a rectangle, less the circle
+    // more shapes in the window's coordinates: [{ x, y, w, h, cutX, cutY, cut }] — a square, less the circle
     // whose bounding square is cut (an attached panel's fillets)
     property var extra: []
     // several separate shapes instead of one item (a stack of notification cards: one region over the whole stack
     // blurred the gaps between the cards too); each is a rounded rect of `radius`, following its item
     property var items: []
-    readonly property Instantiator many: Instantiator {
-        model: root.items
-        delegate: Region {
-            required property var modelData
-            item: modelData
-            radius: root.radius
-        }
-        onObjectAdded: root.rebuild()
-        onObjectRemoved: root.rebuild()
-    }
-    function rebuild(): void {
-        if (items.length === 0)
-            return;
-        const list = [];
-        for (let i = 0; i < many.count; i++)
-            list.push(many.objectAt(i));
-        region.regions = list;
-        apply();
-    }
 
-    readonly property Region region: Region {
-        item: root.items.length > 0 ? null : root.item
-        radius: root.radius
-        topLeftRadius: root.corners ? root.corners[0] : root.radius
-        topRightRadius: root.corners ? root.corners[1] : root.radius
-        bottomRightRadius: root.corners ? root.corners[2] : root.radius
-        bottomLeftRadius: root.corners ? root.corners[3] : root.radius
-        Region {
-            readonly property var e: root.extra[0] ?? null
-            x: e ? e.x : 0
-            y: e ? e.y : 0
-            width: e ? e.w : 0
-            height: e ? e.h : 0
-            Region {
-                readonly property var e: root.extra[0] ?? null
-                shape: RegionShape.Ellipse
-                intersection: Intersection.Subtract
-                x: e ? e.cutX : 0
-                y: e ? e.cutY : 0
-                width: e ? e.cut : 0
-                height: e ? e.cut : 0
-            }
+    // every strip, in the window's coordinates
+    readonly property var strips: {
+        if (!shown)
+            return [];
+        const out = [];
+        const radii = corners ?? [radius, radius, radius, radius];
+        for (const it of (items.length > 0 ? items : [item])) {
+            if (!it)
+                continue;
+            // geometry read here so the strips follow the item; mapped, so an item inside the window is placed right
+            const w = it.width, h = it.height;
+            it.x;
+            it.y;
+            const p = it.mapToItem(null, 0, 0);
+            out.push(...Strips.rounded(p.x, p.y, w, h, items.length > 0 ? [radius, radius, radius, radius] : radii));
         }
-        Region {
-            readonly property var e: root.extra[1] ?? null
-            x: e ? e.x : 0
-            y: e ? e.y : 0
-            width: e ? e.w : 0
-            height: e ? e.h : 0
-            Region {
-                readonly property var e: root.extra[1] ?? null
-                shape: RegionShape.Ellipse
-                intersection: Intersection.Subtract
-                x: e ? e.cutX : 0
-                y: e ? e.cutY : 0
-                width: e ? e.cut : 0
-                height: e ? e.cut : 0
-            }
-        }
+        for (const e of extra)
+            out.push(...Strips.fillet(e.x, e.y, e.w, e.h, e.cutX + e.cut / 2, e.cutY + e.cut / 2, e.cut / 2));
+        return out;
     }
-
-    function apply(): void {
-        if (!window)
-            return;
-        window.BackgroundEffect.blurRegion = Material.blur && shown ? region : null;
-    }
-
-    Component.onCompleted: apply()
-    onItemChanged: apply()
-    onShownChanged: apply()
-    onWindowChanged: apply()
-    readonly property Connections policy: Connections {
-        target: Material
-        function onBlurChanged(): void {
-            root.apply();
-        }
+    // the window's blur: any of its items names it
+    readonly property BlurSurface surface: BlurSurface {
+        item: root.item ?? root.items[0] ?? null
+        strips: Material.blur ? root.strips : []
     }
 }

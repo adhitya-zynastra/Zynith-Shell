@@ -38,7 +38,7 @@ deps() {
         "${dnf[@]}" dbus-daemon ;;
     ui) "${dnf[@]}" git-core cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg \
         qt6-rpm-macros diffutils "pkgconfig(libpipewire-0.3)" "pkgconfig(tomlplusplus)" python3 python3-gobject \
-        python3-pillow dbus-daemon ;;
+        python3-pillow dbus-daemon qt6-qtbase-private-devel wayland-devel "pkgconfig(wayland-protocols)" ;;
     *) echo "unknown stage $1" >&2; exit 2 ;;
     esac
 }

@@ -77,6 +77,9 @@ BuildRequires:  ninja-build
 BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtdeclarative-devel
 BuildRequires:  qt6-rpm-macros
+# its BlurSurface: ext-background-effect-v1 (wayland-scanner, wayland-protocols) and one QPA header
+BuildRequires:  qt6-qtbase-private-devel
+BuildRequires:  wayland-devel
 # UI sounds are synthesised at build time (deploy/sounds/generate.py)
 BuildRequires:  python3
 
@@ -110,6 +113,8 @@ Summary:        The Zynith interface (Quickshell/QML) and its supervisor
 Requires:       %{name}-shell%{?_isa} = %{version}-%{release}
 Requires:       quickshell >= 0.3.1
 Requires:       qt6-qtdeclarative%{?_isa}
+# the UI plugin reads one private Qt header (a window's wl_surface): built against this Qt, run with it
+Requires:       qt6-qtbase%{?_isa} = %{_qt6_version}
 Requires:       qt6-qtsvg%{?_isa}
 Requires:       qt6-qtimageformats%{?_isa}
 Requires:       socat
