@@ -4,10 +4,14 @@ import Zynith.Native
 import qs.Common
 import qs.Components
 import qs.Services
+import "../Common/WorkspaceMorph.js" as Morph
 
 // The workspaces, drawn from one geometry whatever the style: cells of one size along the bar, a merged
 // background behind each run of occupied ones, and a single active indicator that travels between them —
 // stretching from the old cell to the new one (trail), gliding (slide), or jumping (none).
+// A change morphs on one clock (Common/WorkspaceMorph.js): the old active pill shrinks as the new one grows, the
+// rest flow along at a constant gap, and the indicator lands with them; a change mid-flight starts from where
+// everything is (each cell used to glide on its own while the drawn pill took its new length at once).
 // Styles: pills (marks that lengthen for the active one) · numbers · dots · icons (each workspace's apps) ·
 // line (only a line marks focus). Every size, colour, label and motion is a setting; the old style names
 // (regular, minimal, focus_hint) still work. Left click on a workspace goes there (reserved); the wheel switches.
@@ -110,25 +114,49 @@ BarItem {
         }
         return out;
     }
-    readonly property real total: cells.length > 0 ? cells[cells.length - 1].from + cells[cells.length - 1].len : 0
     readonly property real thick: style === "pills" || style === "dots" ? Math.max(mark, cell * 0.5) : cell
-    readonly property int activeIndex: cells.findIndex(c => c.w.active)
+
+    // ── the morph (Components/WorkspaceMorphState): every cell and the indicator on one clock ──
+    readonly property WorkspaceMorphState morph: WorkspaceMorphState {
+        targets: root.cells.map(c => ({ key: c.w.key, len: c.len, cell: c }))
+        gap: root.gap
+        animate: root.motion !== "none" && root.visible
+        // the indicator's extent as the change begins (mid-flight too): it travels from there
+        onRetargeting: root.spanFrom = root.activeIndex >= 0 ? { start: root.span.start, end: root.span.end } : null
+        onLanded: root.spanFrom = null
+    }
+    readonly property var entries: morph.entries
+    readonly property var live: morph.live
+    readonly property real total: live.total
+    readonly property int activeIndex: entries.findIndex(en => en.toOp > 0 && en.cell.w.active)
+    property var spanFrom: null
+    readonly property var span: {
+        const c = live.cells[activeIndex];
+        if (!c)
+            return { start: 0, end: cell };
+        const to = { start: c.from, end: c.from + c.len };
+        if (!spanFrom || motion === "none")
+            return to;
+        const lead = Motion.along(Motion.spatialFastCurve, morph.progress);
+        return Morph.span(spanFrom, to, lead, motion === "trail" ? Motion.along(Motion.spatialSlowCurve, morph.progress) : lead);
+    }
 
     // runs of occupied workspaces, merged
     readonly property var runs: {
         if (opt("occupied_bg") !== true)
             return [];
         const out = [];
-        for (const c of cells) {
-            const occ = c.w.windows > 0 || c.w.active;
+        entries.forEach((en, i) => {
+            const c = live.cells[i];
+            const occ = en.toOp > 0 && (en.cell.w.windows > 0 || en.cell.w.active);
             const last = out[out.length - 1];
             if (occ && last && last.open)
                 last.to = c.from + c.len;
             else if (occ)
                 out.push({ from: c.from, to: c.from + c.len, open: true });
-            if (!occ && last)
+            if (!occ && last && c.op > 0.5)
                 last.open = false;
-        }
+        });
         return out;
     }
 
@@ -150,10 +178,6 @@ BarItem {
                 height: root.vertical ? b - a : track.height + 4
                 radius: Math.min(width, height) / 2
                 color: Theme.alpha(Theme.colour(root.opt("occupied_bg_color") ?? "surface_variant"), root.opt("occupied_bg_opacity") ?? 0.55)
-                Glide on x {}
-                Glide on y {}
-                Glide on width {}
-                Glide on height {}
             }
         }
 
@@ -161,30 +185,8 @@ BarItem {
         Item {
             id: indicator
             visible: root.activeIndex >= 0
-            readonly property var at: root.activeIndex >= 0 ? root.cells[root.activeIndex] : ({ from: 0, len: root.cell })
-            property real head: at.from
-            property real tail: at.from
-            property real len: at.len
-            Behavior on head {
-                enabled: root.motion !== "none"
-                Anim {
-                    role: "spatialFast"
-                }
-            }
-            Behavior on tail {
-                enabled: root.motion !== "none"
-                Anim {
-                    role: root.motion === "trail" ? "spatialSlow" : "spatialFast"
-                }
-            }
-            Behavior on len {
-                enabled: root.motion !== "none"
-                Anim {
-                    role: "spatialFast"
-                }
-            }
-            readonly property real start: Math.min(head, tail)
-            readonly property real extent: Math.abs(head - tail) + len
+            readonly property real start: root.span.start
+            readonly property real extent: root.span.end - root.span.start
 
             readonly property string shape: root.indicatorShape
             // across the bar: a pill fills the cell, a mark is a pill's thickness, a dot smaller, a line thin
@@ -210,11 +212,12 @@ BarItem {
 
         // ── the workspaces ──
         Repeater {
-            model: root.cells
+            model: root.entries.length
             delegate: Item {
                 id: cellItem
-                required property var modelData
                 required property int index
+                readonly property var modelData: root.entries[index]?.cell ?? ({ w: {}, icons: [], label: "", len: 0 })
+                readonly property var at: root.live.cells[index] ?? ({ from: 0, len: 0, op: 0 })
                 readonly property var ws: modelData.w
                 readonly property bool current: ws.active
                 readonly property bool occupied: ws.windows > 0
@@ -223,14 +226,13 @@ BarItem {
                 readonly property bool onIndicator: current && (root.indicatorShape === "pill" || root.indicatorShape === "mark")
                 readonly property color tint: ws.urgent ? root.urgentTint : current ? root.focusTint : hot ? Theme.mix(root.occupiedTint, root.focusTint, 0.5) : occupied ? root.occupiedTint : root.emptyTint
 
-                x: root.vertical ? 0 : modelData.from
-                y: root.vertical ? modelData.from : 0
-                width: root.vertical ? root.thick : modelData.len
-                height: root.vertical ? modelData.len : root.thick
-                Glide on x {}
-                Glide on y {}
-                Glide on width {}
-                Glide on height {}
+                x: root.vertical ? 0 : at.from
+                y: root.vertical ? at.from : 0
+                width: root.vertical ? root.thick : at.len
+                height: root.vertical ? at.len : root.thick
+                // its presence (it grows in and shrinks out) times the urgent breath
+                property real breath: 1
+                opacity: at.op * breath
 
                 // hover
                 Rectangle {
@@ -247,8 +249,8 @@ BarItem {
                 Rectangle {
                     visible: (root.style === "pills" || root.style === "dots") && !(cellItem.current && root.indicatorShape !== "line" && root.indicatorShape !== "ring")
                     anchors.centerIn: parent
-                    width: root.vertical ? root.mark : cellItem.modelData.len
-                    height: root.vertical ? cellItem.modelData.len : root.mark
+                    width: root.vertical ? root.mark : cellItem.at.len
+                    height: root.vertical ? cellItem.at.len : root.mark
                     radius: Math.min(width, height) / 2
                     color: cellItem.occupied || cellItem.ws.urgent ? Theme.alpha(cellItem.tint, cellItem.ws.urgent ? 1 : 0.6) : "transparent"
                     border.width: cellItem.occupied ? 0 : Math.max(1, root.mark * 0.2)
@@ -292,7 +294,7 @@ BarItem {
                 }
 
                 // an urgent workspace breathes until it is visited
-                SequentialAnimation on opacity {
+                SequentialAnimation on breath {
                     running: cellItem.ws.urgent && root.opt("urgent_pulse") !== false && !Motion.reduced
                     loops: Animation.Infinite
                     alwaysRunToEnd: true

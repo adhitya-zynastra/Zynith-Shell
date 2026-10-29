@@ -80,7 +80,10 @@ Singleton {
         return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
     }
     function ease(name: string, t: real): real {
-        const c = curves[name] ?? curves.standard;
+        return along(curves[name] ?? curves.standard, t);
+    }
+    // a curve list as the roles hold it (spatialCurve…) at t; a multi-segment one by its decelerating cousin
+    function along(c: var, t: real): real {
         return c.length === 6 ? bezier(c, t) : bezier(curves.emphasizedDecel, t);
     }
 
