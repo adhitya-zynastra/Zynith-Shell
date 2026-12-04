@@ -37,7 +37,19 @@ PanelWindow {
     readonly property real maxCardHeight: place !== "" ? work.h - 2 * placeMargin : edge === "top" || edge === "bottom" ? sh - 2 * (Math.max(held?.reach ?? 0, held?.extent ?? 42) + Metrics.s3) : sh - 2 * screenMargin
     // whole pixels: a panel joined to a bottom (or right) bar meets it at its far edge, where a fractional height
     // left a half-covered row — a light line along the joint
-    readonly property real cardHeight: bare ? sh : Math.round(Math.min(content.implicitHeight, maxCardHeight))
+    readonly property real cardHeight: bare ? sh : Math.round(Math.min(pageHeight, maxCardHeight))
+    // The page's height, taken each time the page reports it. Read inside the bindings above, a new window's page
+    // laid itself out during the read (a layout works out its size when first asked) and announced its real height
+    // while those bindings were still being worked out with the old one: QML broke the loop and kept the stale value
+    // (the "cardHeight" and "span" binding loops logged by every panel opened on a fresh window, so on every open
+    // with power saver on, where closed windows are not kept; the power menu opened that way stood 100 px short).
+    property real pageHeight: 0
+    Connections {
+        target: content
+        function onImplicitHeightChanged(): void {
+            win.pageHeight = content.implicitHeight;
+        }
+    }
     // ── the morph: a panel that changes (another icon's panel, a tab, content that grows) glides there ──
     // [panels] switch: morph (the card moves and resizes, contents cross-fade) | fade | none;
     // morph_curve: liquid (a slight overshoot) | emphasized | smooth | style (the animation style's);
@@ -512,8 +524,11 @@ PanelWindow {
         revealed = 0;
         enter.restart();
     }
-    Component.onCompleted: if (visible)
-        begin()
+    Component.onCompleted: {
+        pageHeight = content.implicitHeight;
+        if (visible)
+            begin();
+    }
     onVisibleChanged: {
         if (visible) {
             span = roomy(target);
@@ -647,8 +662,8 @@ PanelWindow {
                 Keys.onPressed: event => win.surfaceKeys(event)
                 clip: true
                 contentWidth: width
-                contentHeight: content.implicitHeight
-                interactive: !win.bare && content.implicitHeight > height + 1
+                contentHeight: win.pageHeight
+                interactive: !win.bare && win.pageHeight > height + 1
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.VerticalFlick
                 // a new panel starts at its top

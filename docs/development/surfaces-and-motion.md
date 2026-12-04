@@ -71,6 +71,14 @@ A dependency cycle (`attached` → `cardStart` → `cardY` → `extent` → `att
 a kept panel window moved from one bar's edge to another's; QML kept the value worked out with the panel floating,
 and the panel stood 5 px off its bar. `cardStart`/`cardEnd` are now worked out on their own.
 
+A panel's height is the page's height as the page reports it (`PanelSurface.pageHeight`, set on
+`implicitHeightChanged`), not read inside the geometry bindings. On a new window the page's layout has not run, and
+a layout works out its size when first asked: read inside `cardHeight` (itself first asked for by the window's
+`span`), the page laid itself out during the read and announced its real height while both bindings were still
+using the old one. QML broke the loop and kept the stale value — the `span` and `cardHeight` loops logged on every
+panel opened on a fresh window, which with power saver on is every open (closed windows are not kept), and a power
+menu 100 px short of the screen.
+
 ## The workspaces morph on one clock
 
 The native `WorkspacesWidget` moved every pill on one progress: widths lerped from where they were, positions
