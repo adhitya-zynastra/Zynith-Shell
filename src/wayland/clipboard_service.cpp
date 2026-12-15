@@ -12,6 +12,7 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
@@ -1957,6 +1958,11 @@ std::string ClipboardService::stateDirectory() {
   const std::string dir = FileUtils::stateDir();
   if (!dir.empty()) {
     return dir + "/clipboard";
+  }
+  // no home: prefer the per-user runtime dir over shared /tmp
+  const char* runtime = std::getenv("XDG_RUNTIME_DIR");
+  if (runtime != nullptr && runtime[0] == '/') {
+    return std::string(runtime) + "/zynith-shell-clipboard";
   }
   return "/tmp/zynith-shell-clipboard";
 }
