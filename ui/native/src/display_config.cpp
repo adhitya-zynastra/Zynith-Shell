@@ -1,4 +1,5 @@
 #include "display_config.h"
+#include "niri_paths.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -18,7 +19,6 @@
 namespace {
 
 QString socketPath() { return qEnvironmentVariable("NIRI_SOCKET"); }
-QString niriDir() { return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/niri"); }
 
 QString readFile(const QString& path) {
     QFile f(path);
@@ -365,23 +365,23 @@ QString DisplayConfig::blockFile(const QString& file, const QString& output, int
 }
 
 bool DisplayConfig::persist(const QString& output, const QString& transform, QString* message) {
-    const QString config = niriDir() + QStringLiteral("/config.kdl");
+    const QString config = niriConfigFile();
     if (!QFileInfo::exists(config)) {
-        *message = QStringLiteral("niri's config.kdl was not found");
+        *message = QStringLiteral("niri's config was not found");
         return false;
     }
     QString target = blockFile(config, output, 0);
     if (target.isEmpty())
-        target = config; // no block anywhere: a new one goes at the end of config.kdl
+        target = config; // no block anywhere: add one at the end
     const QString before = readFile(target);
     const QString after = withTransform(before, output, transform);
     if (after == before) {
         *message = QStringLiteral("Already saved");
         return true;
     }
-    // validate the whole configuration with the change in place, from a probe beside config.kdl (relative includes
+    // validate the whole configuration with the change in place, from a probe beside the config (relative includes
     // resolve the same way); a block in an included file is checked through a probe of that file named in place
-    const QString dir = niriDir();
+    const QString dir = niriConfigDir();
     const QString staged = target + QStringLiteral(".zynith-staged");
     const QString probe = dir + QStringLiteral("/.zynith-validate-displays.kdl");
     QString probeText;

@@ -14,7 +14,7 @@ Column {
         {
             key: "config",
             title: "As configured",
-            text: "The layout block in niri's config.kdl applies exactly as written. Zynith adds nothing."
+            text: "The layout block in your niri config applies exactly as written. Zynith adds nothing."
         },
         {
             key: "scrolling",
@@ -82,7 +82,7 @@ Column {
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
         text: WindowBehaviour.status !== "" ? "Not applied: " + WindowBehaviour.status
-            : !WindowBehaviour.included ? "niri's config.kdl does not include rice/layout.kdl, so the choice has no effect yet. Add  include \"rice/layout.kdl\"  after its layout block."
+            : !WindowBehaviour.included ? "Your niri config does not include rice/layout.kdl, so the choice has no effect yet. Add  include \"rice/layout.kdl\"  after its layout block."
             : "Written to ~/.config/niri/rice/layout.kdl after niri has validated it; niri applies it at once. Windows already open keep their size."
     }
 }

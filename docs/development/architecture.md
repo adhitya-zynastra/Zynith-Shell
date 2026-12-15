@@ -46,9 +46,9 @@ The native shell includes MIT-licensed code from the shell it was first built fr
    `zynith-session`.
 2. `zynith-session` runs `zynith-firstrun` — on a new account it copies the default configuration from
    `/usr/share/zynith/defaults/home/` into the home directory, file by file, never replacing an existing file — and
-   then `niri-session`.
-3. niri reads `~/.config/niri/config.kdl`, whose `spawn-at-startup` lines run `zynith-ui native supervise` (the native
-   shell, supervised) and `zynith-ui start` (the UI).
+   then `niri-session` with `NIRI_CONFIG=~/.config/niri/zynith.kdl`.
+3. niri reads `zynith.kdl` (not `config.kdl`, which stays the plain niri session's), whose `spawn-at-startup` lines
+   run `zynith-ui native supervise` (the native shell, supervised) and `zynith-ui start` (the UI).
 
 On a source install (`deploy/install.sh`) the session is the user's own niri configuration with the same two
 `spawn-at-startup` lines.
@@ -58,7 +58,7 @@ On a source install (`deploy/install.sh`) the session is the user's own niri con
 | Path | Owner | Notes |
 |---|---|---|
 | `~/.config/zynith/*.toml` | the user, through Settings (`Services/Config`) | the UI's configuration; an invalid file is reported, never replaced |
-| `~/.config/niri/config.kdl`, `rice/binds.kdl`, `rice/rules.kdl` | the user | Zynith edits `config.kdl` only to change an output's orientation from Settings → Displays, after a backup and `niri validate` |
+| `~/.config/niri/zynith.kdl` (Zynith session) or `config.kdl` (source install), `rice/binds.kdl`, `rice/rules.kdl` | the user | Zynith edits the session's config only to change an output's orientation from Settings → Displays, after a backup and `niri validate` |
 | `~/.config/niri/rice/{animations,glass,layout,materials,wallpaper}.kdl` | generated | written by the native shell or the UI from the user's settings |
 | `~/.config/niri/zynith-shell.kdl` | generated | palette colours for niri; the last include |
 | `~/.config/zynith-shell/*.toml` | the user | the native shell's configuration |

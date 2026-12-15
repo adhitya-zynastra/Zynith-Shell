@@ -1,4 +1,5 @@
 #include "niri_config.h"
+#include "niri_paths.h"
 
 #include <QDir>
 #include <QFile>
@@ -48,7 +49,8 @@ bool writeFile(const QString& path, const QString& text) {
 
 NiriConfig::NiriConfig(QObject* parent)
     : QObject(parent)
-    , m_dir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/niri")) {}
+    , m_dir(niriConfigDir())
+    , m_config(niriConfigFile()) {}
 
 NiriConfig::~NiriConfig() {
     if (m_process) {
@@ -61,7 +63,7 @@ NiriConfig::~NiriConfig() {
 }
 
 bool NiriConfig::isIncluded(const QString& name) const {
-    return validName(name) && readFile(m_dir + QStringLiteral("/config.kdl")).contains(includeLine(name));
+    return validName(name) && readFile(m_config).contains(includeLine(name));
 }
 
 QString NiriConfig::read(const QString& name) const {
@@ -92,11 +94,10 @@ void NiriConfig::startNext() {
         return startNext();
     }
 
-    // Validate the real configuration with the new fragment substituted for the old one. The probe sits next
-    // to config.kdl so its relative includes resolve the same way.
-    const QString config = readFile(m_dir + QStringLiteral("/config.kdl"));
+    // validate the real config with the new fragment swapped in (the probe sits beside it, so includes resolve)
+    const QString config = readFile(m_config);
     if (config.isEmpty()) {
-        emit applied(m_name, false, QStringLiteral("no niri config.kdl"));
+        emit applied(m_name, false, QStringLiteral("no niri config"));
         return startNext();
     }
     const QString stagedRel = QStringLiteral("rice/%1.kdl.zynith-new").arg(m_name);

@@ -37,7 +37,7 @@ qt_add_qml_module(zynith_native
     SOURCES
         src/niri_state.h src/niri_state.cpp
         src/audio_spectrum.h src/audio_spectrum.cpp
-        src/niri_config.h src/niri_config.cpp
+        src/niri_config.h src/niri_config.cpp src/niri_paths.h
         src/network_state.h src/network_state.cpp
         src/backlight.h src/backlight.cpp
         src/core_client.h src/core_client.cpp

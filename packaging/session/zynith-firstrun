@@ -9,22 +9,20 @@
 #   zynith-firstrun --list   only print what would be copied
 set -eu
 
-SRC=/usr/share/zynith/defaults/home
+SRC=${ZYNITH_DEFAULTS_HOME:-/usr/share/zynith/defaults/home}
 [ -d "$SRC" ] || exit 0
 [ -n "${HOME:-}" ] && [ -d "$HOME" ] || { echo "zynith-firstrun: no home directory" >&2; exit 1; }
 list=0
 [ "${1:-}" = "--list" ] && list=1
 
-# niri writes its stock configuration the first time it starts. An account whose niri configuration is still exactly
-# that file never chose it (typically a first login into the plain niri session), so it is set aside for Zynith's,
-# which is what starts the shell. A configuration anyone has changed is left alone.
-niri_conf="$HOME/.config/niri/config.kdl"
-niri_stock=/usr/share/doc/niri/default-config.kdl
-if [ -f "$niri_conf" ] && [ -f "$niri_stock" ] && cmp -s "$niri_conf" "$niri_stock"; then
+# The Zynith session runs niri with its own config (zynith.kdl), so plain niri keeps config.kdl untouched.
+# Someone who already ran Zynith from config.kdl (it spawns zynith-ui) gets a copy of it, not the defaults.
+niri_dir="$HOME/.config/niri"
+if [ ! -e "$niri_dir/zynith.kdl" ] && [ -f "$niri_dir/config.kdl" ] && grep -q '^[[:space:]]*spawn-at-startup "zynith-ui"' "$niri_dir/config.kdl"; then
     if [ "$list" -eq 1 ]; then
-        echo ".config/niri/config.kdl (replaces niri's unchanged stock file)"
+        echo ".config/niri/zynith.kdl (copied from your config.kdl)"
     else
-        mv "$niri_conf" "$niri_conf.niri-default"
+        cp -p "$niri_dir/config.kdl" "$niri_dir/zynith.kdl"
     fi
 fi
 

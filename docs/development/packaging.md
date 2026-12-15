@@ -55,11 +55,11 @@ sudo dnf install build/release/repo/zynith-desktop-*.rpm build/release/repo/zyni
 
 Then choose **Zynith** in the display manager's session list. When the session starts, `zynith-firstrun` copies the
 default configuration into your home directory. It never replaces a file you already have. Run
-`/usr/libexec/zynith/zynith-firstrun --list` first to see what it would copy. An existing
-`~/.config/niri/config.kdl` is kept as it is, so it must start Zynith itself (see
-[Building and running](building.md#starting-zynith-from-niri)). The one exception is niri's own stock file, which niri
-writes the first time it runs: while it is still unchanged, it is moved to `config.kdl.niri-default` and Zynith's
-takes its place.
+`/usr/libexec/zynith/zynith-firstrun --list` first to see what it would copy.
+
+The Zynith session runs niri with its own config, `~/.config/niri/zynith.kdl`. Your `config.kdl`, and so the plain
+niri session, is never touched. If your `config.kdl` already starts Zynith (`spawn-at-startup "zynith-ui"`), the
+first run copies it to `zynith.kdl` instead of using the default.
 
 ## Updates
 

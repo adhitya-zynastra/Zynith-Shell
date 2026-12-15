@@ -8,4 +8,11 @@
 # Before that, a user who has none of Zynith's configuration yet gets the defaults (zynith-firstrun copies only
 # what is missing and never overwrites a file).
 /usr/libexec/zynith/zynith-firstrun || echo "zynith-session: first-run setup failed; continuing" >&2
-exec niri-session "$@"
+
+# Zynith's own niri config, so the plain niri session stays as it was
+[ -f "$HOME/.config/niri/zynith.kdl" ] && export NIRI_CONFIG="$HOME/.config/niri/zynith.kdl"
+niri-session "$@"
+status=$?
+# niri-session copies the environment into the user manager; don't leave this for the next session
+systemctl --user unset-environment NIRI_CONFIG 2>/dev/null
+exit $status

@@ -23,7 +23,7 @@ public:
     bool busy() const { return m_process != nullptr; }
     QString lastError() const { return m_lastError; }
 
-    // true when config.kdl includes rice/<name>.kdl
+    // true when the niri config includes rice/<name>.kdl
     Q_INVOKABLE bool isIncluded(const QString& name) const;
     // the fragment's current text, or "" when it does not exist
     Q_INVOKABLE QString read(const QString& name) const;
@@ -41,6 +41,7 @@ private:
     void setError(const QString& error);
 
     QString m_dir;
+    QString m_config;
     QProcess* m_process = nullptr;
     QString m_name, m_staged, m_probe;
     bool m_hasPending = false;

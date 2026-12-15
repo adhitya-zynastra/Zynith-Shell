@@ -23,7 +23,8 @@ bad() { echo "FAIL: $*" >&2; fail=1; }
 shell_scripts() {
     printf '%s\n' ui/zynith-ui deploy/install.sh iso/build-iso.sh packaging/rpm/build-rpms.sh \
         packaging/session/zynith-session packaging/session/zynith-firstrun packaging/live/livesys-zynith \
-        tools/ci/check.sh tools/ci/local.sh ui/tools/tests/run-store-tests.sh iso/test-vm.sh iso/fetch-packages.sh
+        tools/ci/check.sh tools/ci/local.sh ui/tools/tests/run-store-tests.sh iso/test-vm.sh iso/fetch-packages.sh \
+        tests/session/firstrun_test.sh
 }
 
 deps() {
@@ -97,8 +98,11 @@ packaging() {
     say "kickstart"
     ksvalidator -v F44 iso/zynith-live.ks || bad "ksvalidator"
 
+    say "session first run"
+    tests/session/firstrun_test.sh || bad "firstrun test"
+
     say "default niri configuration"
-    niri validate -c packaging/defaults/home/.config/niri/config.kdl || bad "niri validate"
+    niri validate -c packaging/defaults/home/.config/niri/zynith.kdl || bad "niri validate"
 
     say "official configurations"
     python3 configs/official/zynith-config.py validate || bad "official configurations do not validate"

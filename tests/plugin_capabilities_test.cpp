@@ -61,6 +61,7 @@ int main() {
   expect(!allowed(home / ".bashrc", FileAccess::Write, files), "shell startup file write refused");
   expect(!allowed(home / ".config/zynith/plugin-grants.toml", FileAccess::Write, files), "grants file write refused");
   expect(!allowed(home / ".config/niri/config.kdl", FileAccess::Write, files), "niri config write refused");
+  expect(!allowed(home / ".config/niri/zynith.kdl", FileAccess::Write, files), "zynith session niri config write refused");
   expect(
       !allowed(home / ".local/share/zynith-shell/plugins/other/x.luau", FileAccess::Write, files),
       "other plugin's code write refused"
