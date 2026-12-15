@@ -9,7 +9,7 @@ TestCase {
     name: "WorkspaceMorph"
 
     readonly property real gap: 4
-    // pills: the active one 3.25 marks long, the others 1.05 (the owner's LeftBar)
+    // pills: active 3.25 marks long, others 1.05
     function targets(keys, active) {
         return keys.map(k => ({ key: k, len: k === active ? 32.5 : 10.5, cell: { k: k } }));
     }
