@@ -34,14 +34,15 @@ A `--worktree` build ends its commit with `-dirty`.
 
 ## Quickshell
 
-Fedora 44's `quickshell` package is an older snapshot. Zynith needs 0.3.1. `build-rpms.sh` downloads one pinned build,
-`quickshell-0.3.1-2.fc44`, and the `cpptrace-1.0.4-1.patched.fc44` it links against (Fedora has no `cpptrace`), from the
+Fedora's `quickshell` package is an older snapshot. Zynith needs 0.3.1 or newer. `build-rpms.sh` downloads one pinned
+build per Fedora release (`quickshell-0.3.1-2.fc44`; `quickshell-0.3.2-1.fc45` with `FEDORA=45`), and the
+`cpptrace-1.0.4-1.patched` it links against (Fedora has no `cpptrace`), from the
 [errornointernet/quickshell](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR. It checks each
 build's signature against the COPR's signing key and adds them to the local repository. No COPR repository is
 configured on systems installed from the ISO.
 
-This Quickshell build uses Qt's private API and is tied to the Qt it was built for (6.11). A Fedora update to a
-newer Qt can break it until the COPR is rebuilt; the pinned build must then be updated with it.
+Quickshell uses Qt's private API and is tied to the Qt it was built for. Fedora 45's updates moved to Qt 6.12, which
+the 0.3.1 build cannot use, hence 0.3.2 there. When Fedora updates Qt again, the pin has to follow.
 
 After building, `build-rpms.sh` checks that `zynith-desktop` and `zynith-live` install from the local repository and
 Fedora alone.

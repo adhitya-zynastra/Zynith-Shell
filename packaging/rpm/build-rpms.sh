@@ -23,7 +23,12 @@ IMAGE="registry.fedoraproject.org/fedora:$FEDORA"
 # copied into the local repository (the installed system gets no COPR repository), each verified against the COPR's
 # signing key.
 COPR_BASE="https://download.copr.fedorainfracloud.org/results/errornointernet/quickshell"
-COPR_PKGS="quickshell-0.3.1-2.fc$FEDORA.x86_64 cpptrace-1.0.4-1.patched.fc$FEDORA.x86_64"
+# Fedora 45 updates moved to Qt 6.12; Quickshell links Qt's private API, so it needs the 6.12 build
+case "$FEDORA" in
+    44) QS="quickshell-0.3.1-2" ;;
+    *) QS="quickshell-0.3.2-1" ;;
+esac
+COPR_PKGS="$QS.fc$FEDORA.x86_64 cpptrace-1.0.4-1.patched.fc$FEDORA.x86_64"
 
 rev=HEAD worktree=0
 while (($#)); do

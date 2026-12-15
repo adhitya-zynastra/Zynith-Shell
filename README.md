@@ -47,10 +47,11 @@ and everything is configured from one Settings app.
 | Path | For | State |
 |---|---|---|
 | [The Zynith ISO](#the-zynith-iso) | a new machine, or trying Zynith in a virtual machine | **experimental — not yet recommended for installation** |
-| [Packages on Fedora + niri](#existing-fedora--niri-users) | an existing Fedora 44 installation | built from source; no package repository yet |
+| [Packages on Fedora + niri](#existing-fedora--niri-users) | an existing Fedora 44 or 45 installation | built from source; no package repository yet |
 | [From source](#from-source-for-developers) | developers | supported |
 
-Zynith supports **Fedora Linux 44 on x86_64**, with niri 26.04 and Quickshell 0.3.1.
+Zynith supports **Fedora Linux 44 on x86_64**, with niri 26.04 and Quickshell 0.3.1. Fedora 45 packages build and
+install (`FEDORA=45 packaging/rpm/build-rpms.sh`, Quickshell 0.3.2) but have not been run on Fedora 45 yet.
 
 ### The Zynith ISO
 
@@ -70,7 +71,7 @@ recovery and hardware notes.
 ### Existing Fedora + niri users
 
 ```sh
-packaging/rpm/build-rpms.sh      # builds the packages in a Fedora 44 container
+packaging/rpm/build-rpms.sh      # Fedora 44; FEDORA=45 packaging/rpm/build-rpms.sh for Fedora 45
 sudo dnf install build/release/repo/{zynith-desktop,zynith-ui,zynith-shell,quickshell,cpptrace}-*.rpm
 ```
 
