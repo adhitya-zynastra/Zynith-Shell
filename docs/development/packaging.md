@@ -70,3 +70,14 @@ Upgrades never change a file in a home directory. `zynith-firstrun` runs at ever
 files an account does not have. A default file that a later version adds therefore reaches existing accounts, and a
 file you changed is never replaced. A default file you delete comes back at the next login; to opt out of one,
 leave an empty file in its place instead.
+
+## Uninstalling
+
+```sh
+sudo dnf remove zynith-desktop zynith-ui zynith-shell
+sudo dnf remove quickshell cpptrace     # only if nothing else uses them
+```
+
+This removes the Zynith session from the login screen. Your files stay: `~/.config/zynith`, `~/.config/zynith-shell`,
+`~/.config/niri/zynith.kdl` and `~/.config/niri/rice/`, `~/.local/state/zynith` and `~/.local/state/zynith-shell`.
+Delete them by hand if you want a clean slate. `config.kdl` was never Zynith's, so the plain niri session is unchanged.

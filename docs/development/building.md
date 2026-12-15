@@ -76,6 +76,16 @@ zynith-shell msg status                # the native shell
 After a large change, such as switching branches, restart the UI (`zynith-ui restart`) rather than relying on the
 live reload.
 
+## Uninstalling a source install
+
+```sh
+zynith-ui stop; zynith-ui native stop
+rm -rf ~/.local/opt/zynith-shell ~/.local/bin/zynith-ui
+```
+
+Then take the two `spawn-at-startup "zynith-ui"` lines out of your niri config. Your settings in `~/.config/zynith*`
+and `~/.local/state/zynith*` are left for you to delete.
+
 ## Recovery
 
 | Symptom | What to do |
