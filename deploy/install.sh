@@ -37,7 +37,7 @@ check() {
     fi
     echo "  UI plugin:    $UI_BUILD/qml"
     # every desktop UI running (a test niri may run its own); the one from this tree is the installed one
-    local uis; uis=$(for p in $(pgrep -x quickshell); do tr '\0' ' ' </proc/$p/cmdline; echo; done | grep -o -- '-p [^ ]*/shell.qml' | cut -c4- | sort -u)
+    local uis; uis=$(for p in $(pgrep -u "$UID" -x quickshell); do tr '\0' ' ' </proc/$p/cmdline; echo; done | grep -o -- '-p [^ ]*/shell.qml' | cut -c4- | sort -u)
     if [[ -z "$uis" ]]; then echo "  running UI:   none"; fi
     while read -r u; do [[ -n "$u" ]] || continue
         [[ "$u" == "$ROOT/ui/shell.qml" ]] && echo "  running UI:   $u  (this tree)" || echo "  also running: $u"
