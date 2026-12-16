@@ -203,12 +203,12 @@ off, `iso/test-vm.sh installed` boots the result, and the test account (`tester`
 | Check | Result |
 |---|---|
 | Kickstart validates (`ksvalidator -v F44`) | passed |
-| RPMs build in a clean container, `%check` passes | *pending* |
-| ISO builds | *pending* |
-| UEFI boot to the live Zynith session (VM) | *pending* |
-| BIOS boot (VM) | *pending* |
-| Secure Boot (VM) | *pending* |
-| Installation to a virtual disk, reboot, first login (VM) | *pending* |
+| RPMs build in a clean container, `%check` passes | passed (2026-12-16, c85bbee) |
+| ISO builds | passed (2026-12-16) |
+| UEFI boot to the live Zynith session (VM) | passed |
+| BIOS boot (VM) | passed |
+| Secure Boot (VM) | passed: shim, GRUB and kernel verified, kernel in integrity lockdown |
+| Installation to a virtual disk, reboot, first login (VM) | passed: greeter preselects Zynith, first-run welcome shows |
 | Any physical machine | **not tested** |
 
 ## Known limitations
